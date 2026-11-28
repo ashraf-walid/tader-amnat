@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { saveNavisInvoices, getNavisData, clearNavisData } from "@/lib/navisDB";
+import { parseNavisXML } from "@/lib/parseNavisXML";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmt(val) {
@@ -221,16 +222,22 @@ export default function NavisInvoices() {
     );
 
     try {
-      const res = await fetch("/api/navis", { cache: "no-store" });
+      const res = await fetch("http://127.0.0.1:8787/invoices");
       timers.forEach(clearTimeout);
 
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setError(data.error || "فشل جلب البيانات من Navis");
-        setFetchSuccess(false);
-        return;
+      const xmlText = await res.text();
+      if (!res.ok) {
+        throw new Error(xmlText || `فشل الاتصال بوسيط Navis المحلي (HTTP ${res.status})`);
       }
+      if (!xmlText || xmlText.trim().length < 50) {
+        throw new Error("استجابة فارغة أو غير صالحة من Navis");
+      }
+
+      const parsed = parseNavisXML(xmlText);
+      if (parsed.columns.length === 0) {
+        throw new Error("تعذر قراءة أعمدة بيانات الفواتير من Navis");
+      }
+      const data = { ...parsed, success: true, fetchedAt: new Date().toISOString() };
 
       setFetchPhase("جاري حفظ البيانات...");
       await saveNavisInvoices(data.invoices, data.fetchedAt, data.columns);
@@ -246,7 +253,9 @@ export default function NavisInvoices() {
       setPage(1);
     } catch (e) {
       timers.forEach(clearTimeout);
-      setError(e.message || "خطأ في الاتصال");
+      setError(e instanceof TypeError
+        ? "تعذر الاتصال بوسيط Navis المحلي. تأكد من تشغيل سكريبت PowerShell على جهاز Navis وافتح التطبيق من هذا الجهاز."
+        : e.message || "خطأ في الاتصال");
       setFetchSuccess(false);
     } finally {
       setFetching(false);

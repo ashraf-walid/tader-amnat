@@ -1,55 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireOwner, AuthError, ForbiddenError } from "@/lib/auth";
-
-// ─── XML Parser (no external deps) ───────────────────────────────────────────
-function decodeEntities(str) {
-  if (!str) return "";
-  return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'");
-}
-
-function parseNavisXML(xmlText) {
-  // Extract column names from <columns> section
-  const columnNames = [];
-  const columnsSection = xmlText.match(/<columns>([\s\S]*?)<\/columns>/);
-  if (columnsSection) {
-    const colRegex = /<column>([\s\S]*?)<\/column>/g;
-    let m;
-    while ((m = colRegex.exec(columnsSection[1])) !== null) {
-      columnNames.push(decodeEntities(m[1].trim()));
-    }
-  }
-
-  const countMatch = xmlText.match(/data-table[^>]+count="(\d+)"/);
-  const count = countMatch ? parseInt(countMatch[1], 10) : 0;
-
-  const invoices = [];
-  const rowsSection = xmlText.match(/<rows>([\s\S]*?)<\/rows>/);
-  if (rowsSection) {
-    const rowRegex = /<row[^>]*>([\s\S]*?)<\/row>/g;
-    let m;
-    while ((m = rowRegex.exec(rowsSection[1])) !== null) {
-      const rowContent = m[1];
-      const colValues = [];
-      const fieldRegex = /<field>([\s\S]*?)<\/field>|<field\s*\/>/g;
-      let c;
-      while ((c = fieldRegex.exec(rowContent)) !== null) {
-        colValues.push(c[1] !== undefined ? decodeEntities(c[1].trim()) : "");
-      }
-      const invoice = {};
-      columnNames.forEach((name, i) => {
-        invoice[name] = colValues[i] ?? "";
-      });
-      invoices.push(invoice);
-    }
-  }
-
-  return { invoices, count: invoices.length || count, columns: columnNames };
-}
+import { parseNavisXML } from "@/lib/parseNavisXML";
 
 // ─── GET Handler ──────────────────────────────────────────────────────────────
 export async function GET(req) {
