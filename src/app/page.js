@@ -142,16 +142,16 @@ export default function AccountsDashboard() {
         {/* Owner-only: quiet entry point to the exclusion management modal.
             Kept deliberately small so daily add/deduct work stays the focus. */}
         {isOwner && (
-          <div className="flex justify-end -my-4">
+          <div className="flex justify-end -my-3">
             <button
               onClick={() => setIsExcludedOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+              className="inline-flex items-center gap-2 min-h-11 px-4 py-2.5 text-sm font-medium text-slate-400 bg-slate-900 border border-slate-800 rounded-xl hover:text-slate-200 hover:border-slate-600 active:bg-slate-800 transition-colors"
               title="إدارة الحسابات المستثناة من الرفع إلى قاعدة البيانات"
             >
-              <ShieldOff size={13} />
+              <ShieldOff size={16} />
               الحسابات المستثناة
               {excludedAccounts.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">
+                <span className="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs">
                   {excludedAccounts.length}
                 </span>
               )}

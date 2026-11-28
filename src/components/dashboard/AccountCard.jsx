@@ -136,7 +136,7 @@ export default function AccountCard({
                       onToggleExclude(item);
                     }}
                     className={cn(
-                      "p-1 rounded cursor-pointer transition-all flex items-center",
+                      "p-2 -m-1 rounded cursor-pointer transition-all flex items-center",
                       excluded
                         ? "text-emerald-500/80 hover:text-emerald-400"
                         : "text-slate-500 hover:text-amber-400"

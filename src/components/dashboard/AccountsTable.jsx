@@ -129,6 +129,7 @@ export default function AccountsTable({
                         </span>
                       )}
                     </div>
+                    <div className="flex items-center gap-1">
                     <button
                       onClick={(e) => handleCopyCode(e, item.accountCode)}
                       className={cn(
@@ -172,6 +173,7 @@ export default function AccountsTable({
                         {excluded ? <Undo2 size={13} /> : <Ban size={13} />}
                       </button>
                     )}
+                    </div>
                   </div>
                 </td>
 
