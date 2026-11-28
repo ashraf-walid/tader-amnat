@@ -5,6 +5,7 @@ import { requireAdmin, requireOwner } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
 import {
   EXCLUDED_ACCOUNTS_KEY,
+  accountCodesMatch,
   normalizeAccountCode,
   normalizeAccountName,
   sanitizeExcludedEntry,
@@ -81,7 +82,7 @@ export async function POST(request) {
     const list = await readExcludedList();
     const alreadyExists = list.some((e) =>
       entry.code
-        ? normalizeAccountCode(e.code) === entry.code
+        ? accountCodesMatch(e.code, entry.code)
         : normalizeAccountName(e.name) === normalizeAccountName(entry.name)
     );
     if (!alreadyExists) {
@@ -128,7 +129,7 @@ export async function DELETE(request) {
     await connectToDatabase();
     const list = await readExcludedList();
     const next = list.filter((e) => {
-      if (code) return normalizeAccountCode(e.code) !== code;
+      if (code) return !accountCodesMatch(e.code, code);
       return normalizeAccountName(e.name) !== name;
     });
     const removed = list.length - next.length;

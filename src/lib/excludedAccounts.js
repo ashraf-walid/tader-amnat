@@ -26,6 +26,25 @@ export function normalizeAccountName(name) {
 }
 
 /**
+ * Codes match when they are exactly equal, or — mirroring the tolerance
+ * already used to link clients to their accounts in
+ * /api/client/balance (regex ^code\d{1,2}$) — when one numeric code is
+ * the other plus 1–2 extra trailing digits. Codes extracted from the
+ * HTML trial-balance file sometimes arrive with those extra digits, so
+ * a single exclusion must cover the code and its longer variants.
+ */
+export function accountCodesMatch(codeA, codeB) {
+  const a = normalizeAccountCode(codeA);
+  const b = normalizeAccountCode(codeB);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return false;
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  const extra = longer.length - shorter.length;
+  return extra >= 1 && extra <= 2 && longer.startsWith(shorter);
+}
+
+/**
  * An account is excluded when its code matches an entry's code,
  * or — for entries that carry no code — when its normalized name matches.
  */
@@ -37,7 +56,7 @@ export function isAccountExcluded(account, excludedList) {
   const name = normalizeAccountName(account.account);
   return excludedList.some((entry) => {
     const entryCode = normalizeAccountCode(entry?.code);
-    if (entryCode && code) return entryCode === code;
+    if (entryCode && code) return accountCodesMatch(entryCode, code);
     if (!entryCode && entry?.name) {
       return normalizeAccountName(entry.name) === name && name !== "";
     }
@@ -69,19 +88,24 @@ export function sanitizeExcludedEntry(raw, actorName = "") {
   };
 }
 
-/** Clean a stored list: drop invalid entries and duplicates (by code, else by name). */
+/** Clean a stored list: drop invalid entries and duplicates (by code —
+ *  including its 1–2 extra-digit variants — else by name). */
 export function sanitizeExcludedList(list) {
   if (!Array.isArray(list)) return [];
-  const seen = new Set();
   const clean = [];
   for (const entry of list) {
     if (!entry || typeof entry !== "object") continue;
     const code = normalizeAccountCode(entry.code);
     const name = typeof entry.name === "string" ? entry.name.trim() : "";
     if (!code && !name) continue;
-    const key = code ? `code:${code}` : `name:${normalizeAccountName(name)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const isDuplicate = clean.some((kept) => {
+      if (code && kept.code) return accountCodesMatch(kept.code, code);
+      if (!code && !kept.code) {
+        return normalizeAccountName(kept.name) === normalizeAccountName(name);
+      }
+      return false;
+    });
+    if (isDuplicate) continue;
     clean.push({
       code,
       name,
