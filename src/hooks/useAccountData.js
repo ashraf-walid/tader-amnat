@@ -57,15 +57,16 @@ export function useAccountData() {
     [fetchExcludedAccounts]
   );
 
-  // Owner only (enforced by the API): exclude an account from DB upload
-  const excludeAccount = useCallback(async (account, { deleteExisting = false } = {}) => {
+  // Owner only (enforced by the API): exclude an account from future DB
+  // uploads. This only records the account code in the exclusion list —
+  // it never deletes the account's current copy from the database.
+  const excludeAccount = useCallback(async (account) => {
     const res = await fetch("/api/settings/excluded-accounts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code: account?.accountCode || "",
         name: account?.account || account?.name || "",
-        deleteExisting,
       }),
     });
     const result = await res.json().catch(() => ({}));

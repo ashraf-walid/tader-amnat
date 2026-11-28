@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Settings from "@/models/Settings";
-import AccountData from "@/models/AccountData";
 import { requireAdmin, requireOwner } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
-import { invalidateCache } from "@/lib/cache";
 import {
   EXCLUDED_ACCOUNTS_KEY,
   normalizeAccountCode,
@@ -62,10 +60,10 @@ export async function GET(request) {
 
 /**
  * POST /api/settings/excluded-accounts  — owner only
- * Body: { code, name, deleteExisting?: boolean }
- * Adds an account to the exclusion list. When deleteExisting is true and a
- * code is given, the account's current copy in MongoDB is deleted as well;
- * otherwise it stays until the next bulk upload replaces all data anyway.
+ * Body: { code, name }
+ * Adds an account to the exclusion list. This only records the account
+ * code for future uploads; it never deletes the account's current copy
+ * from the database.
  */
 export async function POST(request) {
   try {
@@ -91,22 +89,14 @@ export async function POST(request) {
       await writeExcludedList(list);
     }
 
-    let deletedExisting = 0;
-    if (body?.deleteExisting === true && entry.code) {
-      const result = await AccountData.deleteOne({ accountCode: entry.code });
-      deletedExisting = result.deletedCount || 0;
-      if (deletedExisting > 0) invalidateCache("data:");
-    }
-
     await logActivity(actor, "accounts.exclude", {
       target: { kind: "account", id: entry.code || entry.name, name: entry.name },
-      details: { code: entry.code, name: entry.name, deletedExisting },
+      details: { code: entry.code, name: entry.name },
     });
 
     return NextResponse.json({
       success: true,
       excludedAccounts: list,
-      deletedExisting,
       alreadyExists,
     });
   } catch (error) {

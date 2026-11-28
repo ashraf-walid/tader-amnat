@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, ShieldOff } from "lucide-react";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SearchBar from "@/components/dashboard/SearchBar";
 import AccountsTable from "@/components/dashboard/AccountsTable";
@@ -14,6 +14,7 @@ import { usePendingChanges } from "@/hooks/usePendingChanges";
 import { useUser } from "@/hooks/useUser";
 import { isAccountExcluded } from "@/lib/excludedAccounts";
 import ExcludedAccountsPanel from "@/components/dashboard/ExcludedAccountsPanel";
+import ExcludeConfirmModal from "@/components/dashboard/ExcludeConfirmModal";
 
 export default function AccountsDashboard() {
   // Account data hook
@@ -43,30 +44,33 @@ export default function AccountsDashboard() {
   const { data: currentUser } = useUser();
   const isOwner = currentUser?.role === "owner";
 
-  const handleToggleExclude = async (account) => {
+  // Single confirmation popup for the per-account exclude/include icon.
+  // Excluding only saves the account code to the exclusion list for
+  // future uploads — it never deletes the current database copy.
+  const [toggleTarget, setToggleTarget] = useState(null);
+  const [toggleBusy, setToggleBusy] = useState(false);
+
+  const handleToggleExclude = (account) => {
+    setToggleTarget({
+      account,
+      excluded: isAccountExcluded(account, excludedAccounts),
+    });
+  };
+
+  const confirmToggleExclude = async () => {
+    if (!toggleTarget) return;
+    setToggleBusy(true);
     try {
-      if (isAccountExcluded(account, excludedAccounts)) {
-        if (
-          !window.confirm(
-            `إدراج حساب "${account.account}" مرة أخرى؟\nسيتم رفعه إلى قاعدة البيانات من الرفعة القادمة.`
-          )
-        )
-          return;
-        await includeAccount(account);
+      if (toggleTarget.excluded) {
+        await includeAccount(toggleTarget.account);
       } else {
-        if (
-          !window.confirm(
-            `استثناء حساب "${account.account}" من الرفع إلى قاعدة البيانات؟\nسيظل ظاهرًا في التحليل المحلي، لكنه لن يُرفع.`
-          )
-        )
-          return;
-        const deleteExisting = window.confirm(
-          "هل تريد أيضًا حذف نسخته الحالية من قاعدة البيانات الآن؟\nموافق = حذف فوري — إلغاء = يبقى حتى الرفعة القادمة ثم يُحذف تلقائيًا لأن الرفع يستبدل كل البيانات."
-        );
-        await excludeAccount(account, { deleteExisting });
+        await excludeAccount(toggleTarget.account);
       }
+      setToggleTarget(null);
     } catch (err) {
       alert(err.message || "حدث خطأ أثناء تحديث قائمة الاستثناء");
+    } finally {
+      setToggleBusy(false);
     }
   };
 
@@ -100,6 +104,7 @@ export default function AccountsDashboard() {
   // Modal state
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isExcludedOpen, setIsExcludedOpen] = useState(false);
 
   // Commit changes
   const commitChanges = async (accountCode) => {
@@ -133,6 +138,26 @@ export default function AccountsDashboard() {
           data={data}
           search={search}
         />
+
+        {/* Owner-only: quiet entry point to the exclusion management modal.
+            Kept deliberately small so daily add/deduct work stays the focus. */}
+        {isOwner && (
+          <div className="flex justify-end -my-4">
+            <button
+              onClick={() => setIsExcludedOpen(true)}
+              className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+              title="إدارة الحسابات المستثناة من الرفع إلى قاعدة البيانات"
+            >
+              <ShieldOff size={13} />
+              الحسابات المستثناة
+              {excludedAccounts.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">
+                  {excludedAccounts.length}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
 
         {/* Loading or Upload or Analysis */}
         {loading &&
@@ -234,13 +259,26 @@ export default function AccountsDashboard() {
         onClose={() => setIsHistoryOpen(false)}
       />
 
-      {/* Owner-only: accounts excluded from database upload */}
+      {/* Owner-only: accounts excluded from database upload (modal, on demand) */}
       {isOwner && (
         <ExcludedAccountsPanel
+          open={isExcludedOpen}
+          onClose={() => setIsExcludedOpen(false)}
           excludedAccounts={excludedAccounts}
           allAccounts={allAccounts}
           onExclude={excludeAccount}
           onInclude={handleIncludeEntry}
+        />
+      )}
+
+      {/* The one and only popup for the per-account exclude/include icon */}
+      {isOwner && (
+        <ExcludeConfirmModal
+          account={toggleTarget?.account || null}
+          excluded={toggleTarget?.excluded || false}
+          busy={toggleBusy}
+          onConfirm={confirmToggleExclude}
+          onCancel={() => !toggleBusy && setToggleTarget(null)}
         />
       )}
 

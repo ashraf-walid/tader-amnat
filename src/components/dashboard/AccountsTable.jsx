@@ -95,7 +95,7 @@ export default function AccountsTable({
               <tr
                 key={accountKey}
                 className={cn(
-                  "hover:bg-slate-800/30 border-r-4 transition-all",
+                  "group hover:bg-slate-800/30 border-r-4 transition-all",
                   hasChanges
                     ? "border-r-blue-500 bg-blue-900/5"
                     : "border-r-transparent",
@@ -123,9 +123,9 @@ export default function AccountsTable({
                         </span>
                       )}
                       {excluded && (
-                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 bg-amber-900/30 rounded text-amber-400 flex items-center gap-1">
-                          <Ban size={10} />
-                          مستثنى من الرفع
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 bg-slate-800/70 rounded text-slate-400 flex items-center gap-1">
+                          <Ban size={10} className="text-amber-500/70" />
+                          مستثنى
                         </span>
                       )}
                     </div>
@@ -158,10 +158,10 @@ export default function AccountsTable({
                           onToggleExclude(item);
                         }}
                         className={cn(
-                          "px-2 py-0.5 w-fit text-[10px] font-bold rounded cursor-pointer transition-all flex items-center gap-1",
+                          "p-1 w-fit rounded cursor-pointer transition-all flex items-center",
                           excluded
-                            ? "bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50"
-                            : "bg-slate-800 text-slate-500 hover:bg-amber-900/30 hover:text-amber-400"
+                            ? "text-emerald-500/80 hover:text-emerald-400 hover:bg-emerald-900/20"
+                            : "text-slate-600 hover:text-amber-400 hover:bg-slate-800 opacity-0 group-hover:opacity-100 focus:opacity-100"
                         )}
                         title={
                           excluded
@@ -169,8 +169,7 @@ export default function AccountsTable({
                             : "استثناء الحساب من الرفع إلى قاعدة البيانات"
                         }
                       >
-                        {excluded ? <Undo2 size={9} /> : <Ban size={9} />}
-                        <span>{excluded ? "إدراج" : "استثناء"}</span>
+                        {excluded ? <Undo2 size={13} /> : <Ban size={13} />}
                       </button>
                     )}
                   </div>

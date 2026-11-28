@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Ban, Undo2, Plus, ShieldOff } from "lucide-react";
+import { Ban, Undo2, Plus, ShieldOff, X } from "lucide-react";
 
 /**
- * Owner-only panel to manage accounts excluded from database upload.
- * Excluded accounts are still parsed and shown locally; they are only
- * kept out of MongoDB. Removing an entry re-includes the account from
- * the next upload onward.
+ * Owner-only modal to manage accounts excluded from database upload.
+ * It stays out of the way of daily work: the accounts page only shows a
+ * small quiet button, and this opens on demand. Excluded accounts are
+ * still parsed and shown locally; they are only kept out of MongoDB.
+ * Removing an entry re-includes the account from the next upload onward.
  */
 export default function ExcludedAccountsPanel({
+  open = false,
+  onClose,
   excludedAccounts = [],
   allAccounts = [],
   onExclude,
@@ -17,7 +20,6 @@ export default function ExcludedAccountsPanel({
 }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [deleteExisting, setDeleteExisting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,13 +38,9 @@ export default function ExcludedAccountsPanel({
     setBusy(true);
     setError("");
     try {
-      await onExclude(
-        { accountCode: code.trim(), account: name.trim() },
-        { deleteExisting }
-      );
+      await onExclude({ accountCode: code.trim(), account: name.trim() });
       setName("");
       setCode("");
-      setDeleteExisting(false);
     } catch (err) {
       setError(err.message || "حدث خطأ");
     } finally {
@@ -50,8 +48,17 @@ export default function ExcludedAccountsPanel({
     }
   };
 
+  if (!open) return null;
+
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-8 bg-slate-900 rounded-3xl shadow-sm border border-amber-900/40 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-slate-900 rounded-3xl shadow-xl border border-slate-700"
+        onClick={(e) => e.stopPropagation()}
+      >
       <div className="px-4 md:px-6 py-4 border-b border-slate-800 flex items-center gap-2">
         <ShieldOff size={18} className="text-amber-400" />
         <h3 className="font-bold text-slate-100">
@@ -60,6 +67,13 @@ export default function ExcludedAccountsPanel({
         <span className="text-[11px] px-2 py-0.5 rounded bg-amber-900/30 text-amber-300">
           للمالك فقط
         </span>
+        <button
+          onClick={onClose}
+          className="ms-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+          title="إغلاق"
+        >
+          <X size={16} />
+        </button>
       </div>
 
       <div className="px-4 md:px-6 py-4 space-y-4">
@@ -105,15 +119,11 @@ export default function ExcludedAccountsPanel({
           </button>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer w-fit">
-          <input
-            type="checkbox"
-            checked={deleteExisting}
-            onChange={(e) => setDeleteExisting(e.target.checked)}
-            className="accent-amber-500"
-          />
-          حذف النسخة الحالية من قاعدة البيانات أيضًا (بدون الاختيار ده هتفضل لحد الرفعة الجاية، وبعدها هتتشال تلقائيًا لأن الرفع بيستبدل كل البيانات)
-        </label>
+        <p className="text-xs leading-relaxed text-slate-500">
+          الاستثناء بيحفظ كود العميل في القائمة بس، عشان الرفعات الجاية
+          تتخطاه. النسخة الحالية في قاعدة البيانات بتفضل زي ما هي ومش
+          بتتحذف دلوقتي.
+        </p>
 
         {error && <p className="text-xs text-red-400">{error}</p>}
 
@@ -151,6 +161,7 @@ export default function ExcludedAccountsPanel({
             ))}
           </ul>
         )}
+      </div>
       </div>
     </div>
   );
