@@ -118,6 +118,13 @@ export default function AccountsDashboard() {
   // Filtered data
   const filteredData = data;
 
+  // Excluded accounts never appear in the main client accounts list —
+  // they live only inside the exclusion management module. The data
+  // itself is untouched (still stored locally and searchable there).
+  const visibleData = filteredData.filter(
+    (acc) => !isAccountExcluded(acc, excludedAccounts)
+  );
+
   return (
     <div
       className="min-h-screen bg-slate-950"
@@ -198,12 +205,12 @@ export default function AccountsDashboard() {
                 setIsTransactionsOnlyActive={setIsTransactionsOnlyActive}
                 isNegativeOnlyActive={isNegativeOnlyActive}
                 setIsNegativeOnlyActive={setIsNegativeOnlyActive}
-                filteredData={filteredData}
+                filteredData={visibleData}
               />
 
               {/* Desktop Table View */}
               <AccountsTable
-                filteredData={filteredData}
+                filteredData={visibleData}
                 pendingChanges={pendingChanges}
                 updateManualValue={updateManualValue}
                 commitChanges={commitChanges}
@@ -216,7 +223,7 @@ export default function AccountsDashboard() {
 
               {/* Mobile Card View */}
               <AccountCard
-                filteredData={filteredData}
+                filteredData={visibleData}
                 pendingChanges={pendingChanges}
                 updateManualValue={updateManualValue}
                 commitChanges={commitChanges}
@@ -228,7 +235,7 @@ export default function AccountsDashboard() {
               />
 
               {/* No Search Results */}
-              {filteredData.length === 0 && search && (
+              {visibleData.length === 0 && search && (
                 <div className="text-center py-12 px-4">
                   <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800 mb-4">
                     <Search size={24} className="text-slate-400" />
