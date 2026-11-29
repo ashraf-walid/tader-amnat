@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
 import { getRoleInfo } from "@/lib/adminConstants";
+import { normalizeArabicText } from "@/lib/search-utils";
 import { SERVICES_LIST } from "@/lib/storageConstants";
 
 function Spinner({ size = 18 }) {
@@ -354,12 +355,42 @@ function ClientInvoicesDialog({ client, canDelete, onClose, onInvoicesChanged })
   );
 }
 
+
+function SortableTh({ label, sortKey, sort, onSort }) {
+  const active = sort.key === sortKey;
+  return (
+    <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        aria-label={`فرز حسب ${label}`}
+        className={`inline-flex cursor-pointer items-center gap-1 transition-colors ${active ? "text-sky-300" : "hover:text-slate-200"}`}
+      >
+        {label}
+        <span aria-hidden="true" className="text-[10px] leading-none">
+          {active ? (sort.dir === "asc" ? "▲" : "▼") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 export function InvoicesByDateSection() {
   const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
   const [data, setData] = useState(null);
   const [selectedClientId, setSelectedClientId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState({ key: "lastInvoice", dir: "desc" });
+
+  const toggleSort = (key) => {
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "office" ? "asc" : "desc" }
+    );
+  };
 
   const loadReport = useCallback(async (targetDate, cancelled = () => false) => {
     setLoading(true);
@@ -385,6 +416,34 @@ export function InvoicesByDateSection() {
   }, [date, loadReport]);
 
   const selectedClient = data?.users?.find((user) => user.userId === selectedClientId) || null;
+
+  // Rows shown in the table/cards: filtered by the search box (client
+  // name or office name, Arabic-normalized) and sorted by the active
+  // sortable column (lastInvoice, count or office only).
+  const visibleUsers = (() => {
+    const all = data?.users || [];
+    const q = normalizeArabicText(query.trim());
+    const filtered = q
+      ? all.filter(
+          (user) =>
+            normalizeArabicText(user.username || "").includes(q) ||
+            normalizeArabicText(user.officeName || "").includes(q)
+        )
+      : all;
+    const dir = sort.dir === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      if (sort.key === "count") return (a.count - b.count) * dir;
+      if (sort.key === "office") {
+        return (
+          normalizeArabicText(a.officeName || "").localeCompare(
+            normalizeArabicText(b.officeName || ""),
+            "ar"
+          ) * dir
+        );
+      }
+      return (new Date(a.lastInvoice).getTime() - new Date(b.lastInvoice).getTime()) * dir;
+    });
+  })();
 
   const handleInvoicesChanged = useCallback(({ clientId, invoiceIds }) => {
     const removedIds = new Set(invoiceIds);
@@ -449,6 +508,32 @@ export function InvoicesByDateSection() {
             </span>
           </div>
 
+          <div className="relative mb-4 max-w-sm">
+            <input
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ابحث باسم العميل أو المكتب..."
+              className="admin-input min-h-10 w-full rounded-lg border-[1.5px] border-white/10 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="مسح البحث"
+                className="absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer px-1 text-slate-500 transition-colors hover:text-slate-200"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {visibleUsers.length === 0 ? (
+            <div className="py-8 text-center">
+              <p className="m-0 text-sm text-slate-400">لا توجد نتائج مطابقة لبحثك.</p>
+            </div>
+          ) : (
+            <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-right">
               <thead>
@@ -456,14 +541,14 @@ export function InvoicesByDateSection() {
                   <th className="w-12 border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">#</th>
                   <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">العميل</th>
                   <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">الدور</th>
-                  <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">المكتب</th>
-                  <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">الفواتير</th>
-                  <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">آخر فاتورة</th>
+                  <SortableTh label="المكتب" sortKey="office" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="الفواتير" sortKey="count" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="آخر فاتورة" sortKey="lastInvoice" sort={sort} onSort={toggleSort} />
                   <th className="border-b border-white/[0.07] px-4 py-3 text-xs font-bold text-slate-400">الإجراء</th>
                 </tr>
               </thead>
               <tbody>
-                {data.users.map((user, index) => (
+                {visibleUsers.map((user, index) => (
                   <tr
                     key={user.userId || user.username}
                     onClick={() => openClient(user)}
@@ -493,7 +578,7 @@ export function InvoicesByDateSection() {
           </div>
 
           <div className="space-y-2 md:hidden">
-            {data.users.map((user, index) => (
+            {visibleUsers.map((user, index) => (
               <button
                 type="button"
                 key={user.userId || user.username}
@@ -512,6 +597,8 @@ export function InvoicesByDateSection() {
               </button>
             ))}
           </div>
+            </>
+          )}
         </>
       )}
 
