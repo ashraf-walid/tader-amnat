@@ -5,7 +5,7 @@ import { requireAdmin, requireOwner } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
 import {
   EXCLUDED_ACCOUNTS_KEY,
-  accountCodesMatch,
+  exclusionEntryMatches,
   normalizeAccountCode,
   normalizeAccountName,
   sanitizeExcludedEntry,
@@ -80,11 +80,7 @@ export async function POST(request) {
 
     await connectToDatabase();
     const list = await readExcludedList();
-    const alreadyExists = list.some((e) =>
-      entry.code
-        ? accountCodesMatch(e.code, entry.code)
-        : normalizeAccountName(e.name) === normalizeAccountName(entry.name)
-    );
+    const alreadyExists = list.some((e) => exclusionEntryMatches(e, entry));
     if (!alreadyExists) {
       list.push(entry);
       await writeExcludedList(list);
@@ -128,10 +124,11 @@ export async function DELETE(request) {
 
     await connectToDatabase();
     const list = await readExcludedList();
-    const next = list.filter((e) => {
-      if (code) return !accountCodesMatch(e.code, code);
-      return normalizeAccountName(e.name) !== name;
-    });
+    // Remove exactly the matching entry: an exact code match always
+    // removes; a digit-variant code removes only with a matching name,
+    // so re-including one office never un-excludes its prefix siblings.
+    const target = { code, name: body?.name || "" };
+    const next = list.filter((e) => !exclusionEntryMatches(e, target));
     const removed = list.length - next.length;
     if (removed > 0) await writeExcludedList(next);
 

@@ -45,23 +45,44 @@ export function accountCodesMatch(codeA, codeB) {
 }
 
 /**
- * An account is excluded when its code matches an entry's code,
- * or — for entries that carry no code — when its normalized name matches.
+ * An account is excluded when any entry covers it — see
+ * exclusionEntryMatches for the exact rules.
  */
 export function isAccountExcluded(account, excludedList) {
   if (!account || !Array.isArray(excludedList) || excludedList.length === 0) {
     return false;
   }
-  const code = normalizeAccountCode(account.accountCode);
-  const name = normalizeAccountName(account.account);
-  return excludedList.some((entry) => {
-    const entryCode = normalizeAccountCode(entry?.code);
-    if (entryCode && code) return accountCodesMatch(entryCode, code);
-    if (!entryCode && entry?.name) {
-      return normalizeAccountName(entry.name) === name && name !== "";
+  return excludedList.some((entry) => exclusionEntryMatches(entry, account));
+}
+
+/**
+ * Whether one exclusion entry covers a target account/entry.
+ * - Exact code match: always covers, regardless of name.
+ * - Tolerant code match (1–2 extra trailing digits): covers ONLY when
+ *   the names also match — otherwise a short code would swallow every
+ *   other client whose code merely starts with it (e.g. a stored
+ *   1714217 must not exclude 17142178–17142181, four different offices).
+ * - Entry without a code: covers by normalized name.
+ * Target may be an account ({ accountCode, account }) or an entry
+ * ({ code, name }).
+ */
+export function exclusionEntryMatches(entry, target) {
+  const entryCode = normalizeAccountCode(entry?.code);
+  const targetCode = normalizeAccountCode(target?.code ?? target?.accountCode);
+  const entryName = normalizeAccountName(entry?.name);
+  const targetName = normalizeAccountName(target?.name ?? target?.account);
+
+  if (entryCode && targetCode) {
+    if (entryCode === targetCode) return true;
+    if (accountCodesMatch(entryCode, targetCode)) {
+      return entryName !== "" && targetName !== "" && entryName === targetName;
     }
     return false;
-  });
+  }
+  if (!entryCode && entryName) {
+    return targetName !== "" && entryName === targetName;
+  }
+  return false;
 }
 
 /** Split a list of accounts into { included, excluded } using the exclusion list. */
@@ -88,8 +109,10 @@ export function sanitizeExcludedEntry(raw, actorName = "") {
   };
 }
 
-/** Clean a stored list: drop invalid entries and duplicates (by code —
- *  including its 1–2 extra-digit variants — else by name). */
+/** Clean a stored list: drop invalid entries and duplicates (same
+ *  coverage rules as exclusionEntryMatches, so two entries whose codes
+ *  are digit-variants of each other are duplicates only when their
+ *  names also match). */
 export function sanitizeExcludedList(list) {
   if (!Array.isArray(list)) return [];
   const clean = [];
@@ -98,13 +121,12 @@ export function sanitizeExcludedList(list) {
     const code = normalizeAccountCode(entry.code);
     const name = typeof entry.name === "string" ? entry.name.trim() : "";
     if (!code && !name) continue;
-    const isDuplicate = clean.some((kept) => {
-      if (code && kept.code) return accountCodesMatch(kept.code, code);
-      if (!code && !kept.code) {
-        return normalizeAccountName(kept.name) === normalizeAccountName(name);
-      }
-      return false;
-    });
+    const candidate = { code, name };
+    const isDuplicate = clean.some(
+      (kept) =>
+        exclusionEntryMatches(kept, candidate) ||
+        exclusionEntryMatches(candidate, kept)
+    );
     if (isDuplicate) continue;
     clean.push({
       code,
