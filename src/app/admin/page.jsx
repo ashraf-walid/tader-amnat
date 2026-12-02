@@ -126,47 +126,136 @@ function DetailRow({ label, children }) {
   );
 }
 
-function AccountDetails({ account }) {
+function DetailSection({ title, children }) {
+  return (
+    <div>
+      <p className="m-0 mb-2 text-[11px] font-bold tracking-wide text-slate-500">{title}</p>
+      <div className="bg-white/[0.03] border border-white/[0.07] rounded-xl px-4">{children}</div>
+    </div>
+  );
+}
+
+function CopyValue({ value, copiedKey, setCopiedKey, copyKey }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopiedKey(copyKey);
+      setTimeout(() => setCopiedKey(""), 1500);
+    } catch {
+      /* clipboard unavailable — nothing to do */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      title="نسخ"
+      className="shrink-0 cursor-pointer rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-bold text-slate-400 transition-colors hover:bg-white/[0.09] hover:text-slate-200"
+    >
+      {copiedKey === copyKey ? "✓ تم" : "نسخ"}
+    </button>
+  );
+}
+
+function AccountDetails({ account, onEdit, onClose }) {
+  const [copiedKey, setCopiedKey] = useState("");
   if (!account) return null;
+  const isActive = account.isActive !== false;
+  const initial = (account.username || "؟").trim().charAt(0).toUpperCase() || "؟";
   return (
     <div className="flex flex-col gap-4">
-      <div className="bg-slate-950/60 border border-white/[0.08] rounded-xl px-4 py-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="m-0 text-base font-bold text-slate-100 break-words">{account.username}</p>
-            <p className="m-0 mt-1 text-[11.5px] text-slate-500">بيانات الحساب المسجلة في النظام</p>
+      {/* Header: identity at a glance */}
+      <div className="bg-slate-950/60 border border-white/[0.08] rounded-xl px-4 py-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/15 border border-sky-400/25 text-lg font-extrabold text-sky-300">
+            {initial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 text-base font-bold text-slate-100 break-words leading-snug">{account.username}</p>
+            {account.linkedAccountName ? (
+              <p className="m-0 mt-0.5 text-[12px] font-semibold text-emerald-400 break-words leading-snug">{account.linkedAccountName}</p>
+            ) : account.officeName ? (
+              <p className="m-0 mt-0.5 text-[12px] text-slate-400 break-words leading-snug">{account.officeName}</p>
+            ) : null}
           </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <RoleBadge role={account.role} />
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[11.5px] font-semibold ${isActive ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : "border-red-400/25 bg-red-400/10 text-red-300"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-400" : "bg-red-400"}`} />
+            {isActive ? "مفعل" : "غير مفعل"}
+          </span>
+          {account.accountCode ? (
+            <span className="rounded border border-sky-800/40 bg-sky-950/40 px-2 py-[3px] font-mono text-[11.5px] font-bold text-sky-400" dir="ltr">
+              {account.accountCode}
+            </span>
+          ) : (
+            <span className="rounded border border-white/10 bg-white/[0.03] px-2 py-[3px] text-[11.5px] font-semibold text-slate-500">بدون كود حساب</span>
+          )}
         </div>
       </div>
 
-      <div className="bg-white/[0.03] border border-white/[0.07] rounded-xl px-4">
-        <DetailRow label="اسم المستخدم">{account.username}</DetailRow>
-        <DetailRow label="الدور"><RoleBadge role={account.role} /></DetailRow>
-        <DetailRow label="رقم الهاتف">
-          <span dir="ltr" className="block">{account.phone || "—"}</span>
-        </DetailRow>
-        <DetailRow label="اسم المكتب">{account.officeName || "—"}</DetailRow>
-        <DetailRow label="كود الحساب">{account.accountCode || "—"}</DetailRow>
-        <DetailRow label="الاسم الرسمي في حسابات الشركة">
-          {account.linkedAccountName ? (
-            <span className="text-emerald-400">{account.linkedAccountName}</span>
-          ) : account.accountCode ? (
-            <span className="text-amber-400/90">غير مرتبط باسم رسمي بعد</span>
+      {/* Link to the company accounts */}
+      <DetailSection title="الربط بحسابات الشركة">
+        <DetailRow label="كود الحساب">
+          {account.accountCode ? (
+            <span className="inline-flex items-center gap-2">
+              <span className="font-mono font-bold text-sky-300" dir="ltr">{account.accountCode}</span>
+              <CopyValue value={account.accountCode} copyKey="code" copiedKey={copiedKey} setCopiedKey={setCopiedKey} />
+            </span>
           ) : (
             "—"
           )}
         </DetailRow>
-        <DetailRow label="عمليات الحساب">{account.calculationsCount || 0} عملية</DetailRow>
-        {/* <DetailRow label="المحاولات">{account.attempts ?? "غير محددة"}</DetailRow> */}
-        <DetailRow label="حالة الحساب">{account.isActive === false ? "غير مفعل" : "مفعل"}</DetailRow>
+        <DetailRow label="الاسم الرسمي">
+          {account.linkedAccountName ? (
+            <span className="inline-flex items-start gap-2">
+              <span className="text-emerald-400 break-words">{account.linkedAccountName}</span>
+              <CopyValue value={account.linkedAccountName} copyKey="name" copiedKey={copiedKey} setCopiedKey={setCopiedKey} />
+            </span>
+          ) : account.accountCode ? (
+            <span className="text-amber-400/90">غير مرتبط بعد — افتح «تعديل» ثم احفظ ليتم الربط تلقائيًا</span>
+          ) : (
+            "—"
+          )}
+        </DetailRow>
+        <DetailRow label="اسم المكتب">{account.officeName || "—"}</DetailRow>
+      </DetailSection>
+
+      {/* Activity */}
+      <DetailSection title="النشاط">
+        <div className="grid grid-cols-2 gap-2.5 py-3">
+          <div className="rounded-lg border border-[#f0b429]/20 bg-[#f0b429]/[0.07] px-3 py-2.5 text-center">
+            <p className="m-0 text-lg font-extrabold leading-none text-[#f0b429]">{account.calculationsCount || 0}</p>
+            <p className="m-0 mt-1.5 text-[10.5px] font-semibold text-slate-400">عملية حساب فواتير</p>
+          </div>
+          <div className="rounded-lg border border-sky-400/20 bg-sky-400/[0.07] px-3 py-2.5 text-center">
+            <p className="m-0 text-lg font-extrabold leading-none text-sky-300">{account.balanceViewsCount || 0}</p>
+            <p className="m-0 mt-1.5 text-[10.5px] font-semibold text-slate-400">مرة فتح كشف الحساب</p>
+          </div>
+        </div>
         <DetailRow label="آخر دخول">{formatDateTime(account.lastLogin)}</DetailRow>
         <DetailRow label="آخر فاتورة">{formatDateTime(account.lastCalculation)}</DetailRow>
-        <DetailRow label="آخر كشف حساب">{formatDateTime(account.lastBalanceView)}</DetailRow>
-        <DetailRow label="عدد فتح كشف الحساب">{account.balanceViewsCount ? `${account.balanceViewsCount} مرة` : "لم يفتح بعد"}</DetailRow>
+        <DetailRow label="آخر كشف حساب">{account.lastBalanceView ? formatDateTime(account.lastBalanceView) : "لم يفتح بعد"}</DetailRow>
+      </DetailSection>
+
+      {/* Registration */}
+      <DetailSection title="بيانات التسجيل">
+        <DetailRow label="رقم الهاتف">
+          {account.phone ? <span dir="ltr" className="block">{account.phone}</span> : "—"}
+        </DetailRow>
         <DetailRow label="تاريخ الإنشاء">{formatDateTime(account.createdAt)}</DetailRow>
         <DetailRow label="آخر تحديث">{formatDateTime(account.updatedAt)}</DetailRow>
-        {/* <DetailRow label="معرف الحساب">{account.id || "—"}</DetailRow> */}
+      </DetailSection>
+
+      {/* Actions */}
+      <div className="flex gap-2.5 justify-end pt-1">
+        <Btn variant="ghost" onClick={onClose}>إغلاق</Btn>
+        {onEdit && (
+          <Btn variant="primary" onClick={onEdit}>
+            <Icon.Edit /> تعديل الحساب
+          </Btn>
+        )}
       </div>
     </div>
   );
@@ -293,6 +382,28 @@ function Toast({ msg, onDone }) {
 }
 
 // ─── Admin Page ──────────────────────────────────────────────────────────
+
+// Stable per-company-account colors used to visually group platform
+// users that are linked to the SAME company account (same code).
+const GROUP_COLORS = [
+  { dot: "#38bdf8", bg: "rgba(56,189,248,0.10)" },
+  { dot: "#34d399", bg: "rgba(52,211,153,0.10)" },
+  { dot: "#f0b429", bg: "rgba(240,180,41,0.10)" },
+  { dot: "#f472b6", bg: "rgba(244,114,182,0.10)" },
+  { dot: "#a78bfa", bg: "rgba(167,139,250,0.12)" },
+  { dot: "#fb7185", bg: "rgba(251,113,133,0.10)" },
+  { dot: "#2dd4bf", bg: "rgba(45,212,191,0.10)" },
+  { dot: "#a3e635", bg: "rgba(163,230,53,0.10)" },
+];
+
+function groupColorForCode(code, groupSizes) {
+  const key = String(code ?? "");
+  if (!key || (groupSizes.get(key) || 0) < 2) return null;
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return GROUP_COLORS[hash % GROUP_COLORS.length];
+}
+
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userRole, setUserRole] = useState(null);
@@ -333,7 +444,6 @@ export default function AdminPage() {
   const [clearConfirm, setClearConfirm] = useState("");
   const [sortBy, setSortBy] = useState("calculationsCount");
   const [sortDir, setSortDir] = useState("desc");
-  const [linkingAll, setLinkingAll] = useState(false);
   // ─── Employee Availability State ────────────────────────────────────────────
   const [empList, setEmpList] = useState([]);
   const [empLoading, setEmpLoading] = useState(false);
@@ -350,24 +460,6 @@ export default function AdminPage() {
     else { setSortBy(key); setSortDir("desc"); }
   };
 
-  const handleLinkAll = async () => {
-    setLinkingAll(true);
-    try {
-      const res = await fetch("/api/accounts/link-all", { method: "POST" });
-      const d = await res.json();
-      if (d.success) {
-        notify(`تم ربط ${d.linked} من ${d.total} حساب بالاسم الرسمي${d.notFound ? ` — تعذّر ربط ${d.notFound} (الكود غير موجود في حسابات الشركة)` : ""}`);
-        setModal(null);
-        fetchAccounts(true);
-      } else {
-        notify(d.error || "خطأ أثناء الربط الجماعي", "error");
-      }
-    } catch {
-      notify("فشل الاتصال بالخادم", "error");
-    } finally {
-      setLinkingAll(false);
-    }
-  };
 
   const COLUMNS = [
     { key: "index", label: "م", sortable: false },
@@ -650,7 +742,7 @@ export default function AdminPage() {
     return () => clearTimeout(timer);
   }, [ledgerClientCode]);
 
-  const filtered = accounts.filter((a) => {
+  const unsorted = accounts.filter((a) => {
     if (userRole !== "owner" && a.role === "owner") return false;
     const matchRole = roleFilter === "all" || a.role === roleFilter;
     const matchPwa = pwaFilter === "all" ||
@@ -662,7 +754,19 @@ export default function AdminPage() {
     const q = search.toLowerCase();
     const matchSearch = !q || a.username.toLowerCase().includes(q) || (a.phone || "").includes(q) || (a.officeName || "").toLowerCase().includes(q) || (a.linkedAccountName || "").toLowerCase().includes(q) || (a.accountCode && a.accountCode.toString().includes(q));
     return matchRole && matchPwa && matchNotifications && matchSearch;
-  }).sort((a, b) => {
+  });
+
+  // How many platform users share each company account code — users in
+  // a group of 2+ are visually distinguished in the table.
+  const groupSizes = new Map();
+  for (const a of accounts) {
+    if (a.accountCode) {
+      const k = String(a.accountCode);
+      groupSizes.set(k, (groupSizes.get(k) || 0) + 1);
+    }
+  }
+
+  const filtered = unsorted.sort((a, b) => {
     let va, vb;
     switch (sortBy) {
       case "username": va = a.username || ""; vb = b.username || ""; break;
@@ -792,7 +896,6 @@ export default function AdminPage() {
                 </select>
               </div>
               <Btn variant="ghost" size="sm" onClick={() => fetchAccounts()}><Icon.Refresh /> تحديث</Btn>
-              <Btn variant="ghost" size="sm" onClick={() => setModal("linkAll")}>🔗 ربط الكل بالاسم الرسمي</Btn>
               <Btn variant="primary" size="sm" onClick={() => setModal("add")}><Icon.Plus /> إضافة حساب</Btn>
             </div>
 
@@ -822,9 +925,13 @@ export default function AdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((acc, idx) => (
+                    {filtered.map((acc, idx) => {
+                      const gc = groupColorForCode(acc.accountCode, groupSizes);
+                      const groupCount = acc.accountCode ? groupSizes.get(String(acc.accountCode)) || 0 : 0;
+                      return (
                       <tr key={acc.id}
                         onClick={() => { setSelected(acc); setModal("details"); }}
+                        style={gc ? { boxShadow: `inset -4px 0 0 ${gc.dot}` } : undefined}
                         className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
                         <td className="px-4 py-3.5 text-xs text-slate-400 font-semibold text-center w-12">
                           {idx + 1}
@@ -839,10 +946,19 @@ export default function AdminPage() {
                             {acc.username}
                           </button>
                         </td>
-                        <td className="px-4 py-3.5 max-w-[230px]">
+                        <td className="px-4 py-3.5 max-w-[230px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
                           {acc.linkedAccountName ? (
-                            <span className="block truncate text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
-                              {acc.linkedAccountName}
+                            <span className="flex items-center gap-2 min-w-0">
+                              {gc && (
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: gc.dot }}
+                                  title={`حساب شركة واحد مشترك بين ${groupCount} من مستخدمي المنصة`}
+                                />
+                              )}
+                              <span className="block truncate text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
+                                {acc.linkedAccountName}
+                              </span>
                             </span>
                           ) : (
                             <span className="text-slate-600 text-xs">غير مرتبط</span>
@@ -912,7 +1028,8 @@ export default function AdminPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1444,24 +1561,7 @@ export default function AdminPage() {
         {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner")} />}
       </Modal>
       <Modal open={modal === "details"} onClose={() => setModal(null)} title={selected?.role === "client" ? "تفاصيل العميل" : "تفاصيل الحساب"}>
-        {selected && <AccountDetails account={selected} />}
-      </Modal>
-      <Modal open={modal === "linkAll"} onClose={() => setModal(null)} title="ربط جميع الحسابات بالاسم الرسمي">
-        <div>
-          <div className="bg-sky-400/[0.08] border border-sky-400/20 rounded-[10px] px-4 py-3.5 mb-[18px]">
-            <p className="m-0 text-sm text-slate-300 leading-relaxed">
-              سيتم البحث عن كود كل حساب يملك كودًا في حسابات الشركة وربطه باسمه الرسمي، مع اعتماد كود الشركة الحالي عند اختلافه برقم أو رقمين.<br />
-              <span className="text-[12.5px] text-slate-400">الحسابات التي لا يُوجد كودها في البيانات الحالية ستبقى كما هي، وسيظهر عددها في نتيجة الربط.</span>
-            </p>
-          </div>
-          <div className="flex gap-2.5 justify-end">
-            <Btn variant="ghost" onClick={() => setModal(null)}>إلغاء</Btn>
-            <Btn variant="primary" disabled={linkingAll} onClick={handleLinkAll}>
-              {linkingAll ? <Spinner /> : null}
-              {linkingAll ? "جاري الربط..." : "بدء الربط"}
-            </Btn>
-          </div>
-        </div>
+        {selected && <AccountDetails account={selected} onEdit={() => setModal("edit")} onClose={() => setModal(null)} />}
       </Modal>
       <Modal open={modal === "delete"} onClose={() => setModal(null)} title="تأكيد الحذف">
         {selected && (
