@@ -333,6 +333,7 @@ export default function AdminPage() {
   const [clearConfirm, setClearConfirm] = useState("");
   const [sortBy, setSortBy] = useState("calculationsCount");
   const [sortDir, setSortDir] = useState("desc");
+  const [linkingAll, setLinkingAll] = useState(false);
   // ─── Employee Availability State ────────────────────────────────────────────
   const [empList, setEmpList] = useState([]);
   const [empLoading, setEmpLoading] = useState(false);
@@ -349,11 +350,29 @@ export default function AdminPage() {
     else { setSortBy(key); setSortDir("desc"); }
   };
 
+  const handleLinkAll = async () => {
+    setLinkingAll(true);
+    try {
+      const res = await fetch("/api/accounts/link-all", { method: "POST" });
+      const d = await res.json();
+      if (d.success) {
+        notify(`تم ربط ${d.linked} من ${d.total} حساب بالاسم الرسمي${d.notFound ? ` — تعذّر ربط ${d.notFound} (الكود غير موجود في حسابات الشركة)` : ""}`);
+        setModal(null);
+        fetchAccounts(true);
+      } else {
+        notify(d.error || "خطأ أثناء الربط الجماعي", "error");
+      }
+    } catch {
+      notify("فشل الاتصال بالخادم", "error");
+    } finally {
+      setLinkingAll(false);
+    }
+  };
+
   const COLUMNS = [
     { key: "index", label: "م", sortable: false },
     { key: "username", label: "الاسم", sortable: true },
-    { key: "accountCode", label: "الكود", sortable: true },
-    { key: "role", label: "الدور", sortable: true },
+    { key: "linkedAccountName", label: "اسم الحساب", sortable: true },
     { key: "appStatus", label: "مثبت/ الإشعارات", sortable: false },
     { key: "calculationsCount", label: "الحساب", sortable: true },
     { key: "lastCalculation", label: "آخر فاتورة", sortable: true },
@@ -641,14 +660,13 @@ export default function AdminPage() {
       (notificationsFilter === "enabled" && a.hasNotifications) ||
       (notificationsFilter === "disabled" && !a.hasNotifications);
     const q = search.toLowerCase();
-    const matchSearch = !q || a.username.toLowerCase().includes(q) || (a.phone || "").includes(q) || (a.officeName || "").toLowerCase().includes(q) || (a.accountCode && a.accountCode.toString().includes(q));
+    const matchSearch = !q || a.username.toLowerCase().includes(q) || (a.phone || "").includes(q) || (a.officeName || "").toLowerCase().includes(q) || (a.linkedAccountName || "").toLowerCase().includes(q) || (a.accountCode && a.accountCode.toString().includes(q));
     return matchRole && matchPwa && matchNotifications && matchSearch;
   }).sort((a, b) => {
     let va, vb;
     switch (sortBy) {
       case "username": va = a.username || ""; vb = b.username || ""; break;
-      case "accountCode": va = Number(a.accountCode) || 0; vb = Number(b.accountCode) || 0; break;
-      case "role": va = a.role || ""; vb = b.role || ""; break;
+      case "linkedAccountName": va = a.linkedAccountName || ""; vb = b.linkedAccountName || ""; break;
       case "calculationsCount": va = a.calculationsCount || 0; vb = b.calculationsCount || 0; break;
       case "lastCalculation": va = a.lastCalculation ? new Date(a.lastCalculation).getTime() : 0; vb = b.lastCalculation ? new Date(b.lastCalculation).getTime() : 0; break;
       case "lastBalanceView": va = a.lastBalanceView ? new Date(a.lastBalanceView).getTime() : 0; vb = b.lastBalanceView ? new Date(b.lastBalanceView).getTime() : 0; break;
@@ -752,7 +770,7 @@ export default function AdminPage() {
               <div className="relative flex-1 min-w-[140px] mb-2">
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[13px]">🔍</span>
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="بحث بالاسم، الهاتف أو كود الحساب..." className={`${inputCls} py-2 pr-8 pl-3`} />
+                  placeholder="بحث بالاسم، الهاتف، الكود أو الاسم الرسمي..." className={`${inputCls} py-2 pr-8 pl-3`} />
               </div>
               <div className="flex gap-2.5 mb-2">
                 <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
@@ -774,6 +792,7 @@ export default function AdminPage() {
                 </select>
               </div>
               <Btn variant="ghost" size="sm" onClick={() => fetchAccounts()}><Icon.Refresh /> تحديث</Btn>
+              <Btn variant="ghost" size="sm" onClick={() => setModal("linkAll")}>🔗 ربط الكل بالاسم الرسمي</Btn>
               <Btn variant="primary" size="sm" onClick={() => setModal("add")}><Icon.Plus /> إضافة حساب</Btn>
             </div>
 
@@ -805,7 +824,8 @@ export default function AdminPage() {
                   <tbody>
                     {filtered.map((acc, idx) => (
                       <tr key={acc.id}
-                        className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
+                        onClick={() => { setSelected(acc); setModal("details"); }}
+                        className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
                         <td className="px-4 py-3.5 text-xs text-slate-400 font-semibold text-center w-12">
                           {idx + 1}
                         </td>
@@ -819,16 +839,15 @@ export default function AdminPage() {
                             {acc.username}
                           </button>
                         </td>
-                        <td className="px-4 py-3.5">
-                          {acc.accountCode ? (
-                            <span className="font-mono text-xs font-bold text-sky-400 bg-sky-950/40 border border-sky-800/40 px-2 py-0.5 rounded">
-                              {acc.accountCode}
+                        <td className="px-4 py-3.5 max-w-[230px]">
+                          {acc.linkedAccountName ? (
+                            <span className="block truncate text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
+                              {acc.linkedAccountName}
                             </span>
                           ) : (
-                            <span className="text-slate-600 text-xs font-mono">--</span>
+                            <span className="text-slate-600 text-xs">غير مرتبط</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5"><RoleBadge role={acc.role} /></td>
                         <td className="px-3 py-3.5">
                           <div className="flex items-center justify-center gap-2">
                             {acc.isPwaInstalled ? (
@@ -877,7 +896,7 @@ export default function AdminPage() {
                             <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1.5">
                             {/* <Btn size="xs" variant="ghost" title="تجديد المحاولات" onClick={() => { setSelected(acc); setNewAttempts(""); setModal("attempts"); }}>
                               <Icon.Refresh />
@@ -1426,6 +1445,23 @@ export default function AdminPage() {
       </Modal>
       <Modal open={modal === "details"} onClose={() => setModal(null)} title={selected?.role === "client" ? "تفاصيل العميل" : "تفاصيل الحساب"}>
         {selected && <AccountDetails account={selected} />}
+      </Modal>
+      <Modal open={modal === "linkAll"} onClose={() => setModal(null)} title="ربط جميع الحسابات بالاسم الرسمي">
+        <div>
+          <div className="bg-sky-400/[0.08] border border-sky-400/20 rounded-[10px] px-4 py-3.5 mb-[18px]">
+            <p className="m-0 text-sm text-slate-300 leading-relaxed">
+              سيتم البحث عن كود كل حساب يملك كودًا في حسابات الشركة وربطه باسمه الرسمي، مع اعتماد كود الشركة الحالي عند اختلافه برقم أو رقمين.<br />
+              <span className="text-[12.5px] text-slate-400">الحسابات التي لا يُوجد كودها في البيانات الحالية ستبقى كما هي، وسيظهر عددها في نتيجة الربط.</span>
+            </p>
+          </div>
+          <div className="flex gap-2.5 justify-end">
+            <Btn variant="ghost" onClick={() => setModal(null)}>إلغاء</Btn>
+            <Btn variant="primary" disabled={linkingAll} onClick={handleLinkAll}>
+              {linkingAll ? <Spinner /> : null}
+              {linkingAll ? "جاري الربط..." : "بدء الربط"}
+            </Btn>
+          </div>
+        </div>
       </Modal>
       <Modal open={modal === "delete"} onClose={() => setModal(null)} title="تأكيد الحذف">
         {selected && (
