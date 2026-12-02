@@ -7,6 +7,7 @@ import PageVisit from "@/models/PageVisit";
 import cache, { CacheKeys, CacheTTL, invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
 import { requireAdmin, requireOwnerOrAdmin } from "@/lib/auth";
+import { resolveCompanyAccount } from "@/lib/accountLink";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ export async function GET(request) {
       attempts: user.attempts,
       calculationsCount: user.calculationsCount || 0,
       accountCode: user.accountCode,
+      linkedAccountName: user.linkedAccountName || "",
       isActive: user.isActive,
       isPwaInstalled: user.isPwaInstalled || false,
       lastLogin: user.lastLogin,
@@ -185,6 +187,23 @@ export async function POST(request) {
       );
     }
 
+    // Link by code AND official name: resolve the entered code against
+    // the company accounts; when found, adopt the company's actual code
+    // and store its official name alongside the user.
+    let finalAccountCode = accountCode ? Number(accountCode) : null;
+    let linkedAccountName = "";
+    let linkStatus = null;
+    if (finalAccountCode) {
+      const linked = await resolveCompanyAccount(finalAccountCode);
+      if (linked) {
+        finalAccountCode = Number(linked.accountCode);
+        linkedAccountName = linked.account;
+        linkStatus = linked.matchType;
+      } else {
+        linkStatus = "not_found";
+      }
+    }
+
     // Create new user
     const newUser = new User({
       username: username.toLowerCase().trim(),
@@ -193,7 +212,8 @@ export async function POST(request) {
       officeName: officeName || "",
       role: role || "client",
       attempts: typeof attempts === "number" ? attempts : 5,
-      accountCode: accountCode ? Number(accountCode) : null,
+      accountCode: finalAccountCode,
+      linkedAccountName,
       isActive: true,
     });
 
@@ -213,6 +233,8 @@ export async function POST(request) {
       role: newUser.role,
       attempts: newUser.attempts,
       accountCode: newUser.accountCode,
+      linkedAccountName: newUser.linkedAccountName || "",
+      linkStatus,
       isActive: newUser.isActive,
       createdAt: newUser.createdAt,
     };

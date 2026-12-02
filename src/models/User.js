@@ -28,6 +28,14 @@ const UserSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
+    // Official company-account name (from the uploaded trial balance)
+    // resolved and stored when accountCode is set — the user is linked
+    // by code AND by this name. Empty when the code is not linked.
+    linkedAccountName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     role: {
       type: String,
       enum: ["owner", "admin", "employee", "client"],

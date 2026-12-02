@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { invalidateCache } from "@/lib/cache";
 import { requireAdmin, requireOwnerOrAdmin } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
+import { resolveCompanyAccount } from "@/lib/accountLink";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +62,25 @@ export async function PUT(request, { params }) {
     if (officeName !== undefined) updateFields.officeName = officeName;
     if (role) updateFields.role = role;
     if (typeof attempts === "number") updateFields.attempts = attempts;
+    let linkStatus = null;
     if (accountCode !== undefined) {
-      updateFields.accountCode = accountCode ? Number(accountCode) : null;
+      if (accountCode) {
+        // Re-resolve the link (code + official name) against the
+        // company accounts; adopt the company's actual code when found.
+        const linked = await resolveCompanyAccount(accountCode);
+        if (linked) {
+          updateFields.accountCode = Number(linked.accountCode);
+          updateFields.linkedAccountName = linked.account;
+          linkStatus = linked.matchType;
+        } else {
+          updateFields.accountCode = Number(accountCode);
+          updateFields.linkedAccountName = "";
+          linkStatus = "not_found";
+        }
+      } else {
+        updateFields.accountCode = null;
+        updateFields.linkedAccountName = "";
+      }
     }
 
     // Hash password manually ONLY when a new plaintext password is provided
@@ -98,13 +116,15 @@ export async function PUT(request, { params }) {
       role: user.role,
       attempts: user.attempts,
       accountCode: user.accountCode,
+      linkedAccountName: user.linkedAccountName || "",
+      linkStatus,
       isActive: user.isActive,
       updatedAt: user.updatedAt,
     };
 
     console.log("✅ User updated:", user.username);
 
-    const TRACKED_FIELDS = ["username", "phone", "officeName", "role", "attempts", "accountCode"];
+    const TRACKED_FIELDS = ["username", "phone", "officeName", "role", "attempts", "accountCode", "linkedAccountName"];
     const changes = TRACKED_FIELDS
       .filter((field) => field in updateFields && String(before?.[field] ?? "") !== String(updateFields[field] ?? ""))
       .map((field) => ({ field, from: before?.[field] ?? null, to: updateFields[field] ?? null }));

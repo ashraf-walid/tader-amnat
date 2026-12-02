@@ -148,6 +148,15 @@ function AccountDetails({ account }) {
         </DetailRow>
         <DetailRow label="اسم المكتب">{account.officeName || "—"}</DetailRow>
         <DetailRow label="كود الحساب">{account.accountCode || "—"}</DetailRow>
+        <DetailRow label="الاسم الرسمي في حسابات الشركة">
+          {account.linkedAccountName ? (
+            <span className="text-emerald-400">{account.linkedAccountName}</span>
+          ) : account.accountCode ? (
+            <span className="text-amber-400/90">غير مرتبط باسم رسمي بعد</span>
+          ) : (
+            "—"
+          )}
+        </DetailRow>
         <DetailRow label="عمليات الحساب">{account.calculationsCount || 0} عملية</DetailRow>
         {/* <DetailRow label="المحاولات">{account.attempts ?? "غير محددة"}</DetailRow> */}
         <DetailRow label="حالة الحساب">{account.isActive === false ? "غير مفعل" : "مفعل"}</DetailRow>
@@ -226,6 +235,16 @@ function AccountForm({ initial, onSubmit, onCancel, isSaving, visibleRoles }) {
       <Field label="كود الحساب (اختياري)" icon={Icon.Hash} error={errors.accountCode}>
         <Input type="number" value={form.accountCode || ""} onChange={set("accountCode")} placeholder="مثال: 12345" />
       </Field>
+
+      {initial?.linkedAccountName ? (
+        <p className="text-[11px] text-emerald-300/90 bg-emerald-400/[0.06] border border-emerald-400/15 rounded-lg px-3 py-2 leading-relaxed -mt-1">
+          ✓ الاسم الرسمي المرتبط بهذا الكود في حسابات الشركة: <strong>{initial.linkedAccountName}</strong>
+        </p>
+      ) : (
+        <p className="text-[11px] text-slate-500 leading-relaxed -mt-1">
+          عند الحفظ بكود حساب، سيجلب النظام الاسم الرسمي للحساب من حسابات الشركة ويربطه بالمستخدم تلقائيًا إن وُجد الكود.
+        </p>
+      )}
 
       <Field label="الدور" icon={Icon.Shield}>
         <select value={form.role} onChange={set("role")}
