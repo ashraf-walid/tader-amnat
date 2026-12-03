@@ -408,6 +408,7 @@ function groupColorForCode(code, groupSizes) {
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userRole, setUserRole] = useState(null);
+  const [myUsername, setMyUsername] = useState("");
   const [authLoaded, setAuthLoaded] = useState(false);
   const [rate, setRate] = useState("");
   const [rateUpdatedAt, setRateUpdatedAt] = useState(null);
@@ -495,7 +496,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     fetch("/api/auth/me").then((res) => res.json()).then((data) => {
-      if (data.success && (data.user.role === "admin" || data.user.role === "owner" || data.user.role === "accounts_manager")) { setIsAdmin(true); setUserRole(data.user.role); }
+      if (data.success && (data.user.role === "admin" || data.user.role === "owner" || data.user.role === "accounts_manager")) { setIsAdmin(true); setUserRole(data.user.role); setMyUsername(data.user.username || ""); }
       else window.location.href = "/login";
     }).catch(() => { window.location.href = "/login"; }).finally(() => setAuthLoaded(true));
   }, []);
@@ -1258,6 +1259,22 @@ export default function AdminPage() {
         {/* ═══ Project Data Tab ═══ */}
         {tab === "data" && (
           <div className="flex flex-col gap-5">
+            {/* ── تصدير قاعدة البيانات — يظهر فقط للمالك ashraf ── */}
+            {userRole === "owner" && myUsername === "ashraf" && (
+              <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5 flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-400/[0.12] text-emerald-400 flex items-center justify-center text-lg">⬇️</div>
+                  <div>
+                    <h3 className="text-base font-bold m-0">تحميل جميع بيانات قاعدة البيانات</h3>
+                    <p className="text-xs text-slate-400 mt-0.5 mb-0">نسخة JSON كاملة من كل المجموعات: المستخدمون، حسابات العملاء، الإيداعات وصورها، الإعدادات، والسجلات. هذا الزر ظاهر لحسابك فقط.</p>
+                  </div>
+                </div>
+                <Btn variant="gold" onClick={() => { window.location.href = "/api/admin/data-export"; }}>
+                  تحميل جميع البيانات
+                </Btn>
+              </div>
+            )}
+
             {/* ── شريط التنقل الفرعي لبيانات المشروع ── */}
             <div className="flex items-center gap-2 p-1.5 bg-slate-900 border border-white/[0.08] rounded-xl overflow-x-auto">
               <button
