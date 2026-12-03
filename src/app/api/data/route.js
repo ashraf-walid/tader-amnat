@@ -5,7 +5,6 @@ import Settings from "@/models/Settings";
 import { requireAdmin, requireOwner } from "@/lib/auth";
 import { invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
-import { recordBalanceSnapshots } from "@/lib/clientLedger";
 import { calculateNetBalance, sendBalanceNotification } from "@/lib/balanceNotification";
 import {
   EXCLUDED_ACCOUNTS_KEY,
@@ -218,23 +217,10 @@ export async function POST(request) {
       await AccountData.insertMany(dataToSave);
     }
 
-    // A restored backup holds old balances, so it is not a renewal
-    let snapshots = 0;
-    if (source !== "backup-restore") {
-      try {
-        snapshots = await recordBalanceSnapshots(dataToSave, {
-          dateRange: dateRange || "",
-          recordedBy: actor.username,
-        });
-      } catch (snapshotError) {
-        console.error("Failed to record balance snapshots:", snapshotError);
-      }
-    }
     await logActivity(actor, "data.upload", {
       details: {
         accounts: dataToSave.length,
         source,
-        snapshots,
         skippedExcluded: skippedExcluded.length,
       },
     });

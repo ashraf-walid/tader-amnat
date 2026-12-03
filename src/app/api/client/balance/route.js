@@ -5,7 +5,7 @@ import Settings from "@/models/Settings";
 import User from "@/models/User";
 import PageVisit from "@/models/PageVisit";
 import { requireAuth, AuthError } from "@/lib/auth";
-import { getBalanceHistory } from "@/lib/clientLedger";
+import { shorterCodeCandidates, pickShorterCodeMatch } from "@/lib/codeMatch";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +73,46 @@ export async function GET(request) {
       }
     }
 
+    // ثالثاً: الاتجاه العكسي — كود العميل المسجل أطول من كود الملف برقم أو
+    // رقمين (نفس اتجاه "الأقصر" في مطابقة الربط ثنائية الاتجاه). لا يُقبل
+    // إلا إذا ثبت أنه نفس الحساب: تطابق الاسم الرسمي المخزن للمستخدم مع
+    // اسم الحساب في الملف، أو وجود مرشح وحيد لا بديل له.
+    if (!account) {
+      const shorterCodes = shorterCodeCandidates(clientCodeStr);
+      if (shorterCodes.length) {
+        const candidates = await AccountData.find({
+          accountCode: { $in: shorterCodes },
+        }).lean();
+        if (candidates.length) {
+          const userId = decoded.userId || decoded.id;
+          const userDoc = userId
+            ? await User.findById(userId).select("linkedAccountName").lean()
+            : null;
+          account = pickShorterCodeMatch(
+            clientCodeStr,
+            candidates,
+            userDoc?.linkedAccountName || ""
+          );
+
+          // تحديث تلقائي لكود العميل ليطابق كود الشركة الفعلي مستقبلاً
+          if (account && userId) {
+            const newCodeNum = Number(account.accountCode);
+            if (!isNaN(newCodeNum)) {
+              User.findByIdAndUpdate(userId, { accountCode: newCodeNum })
+                .then(() => {
+                  console.log(
+                    `✅ تم تحديث كود العميل تلقائياً للمستخدم ${userId} من ${clientCodeStr} إلى ${account.accountCode}`
+                  );
+                })
+                .catch((err) => {
+                  console.error("⚠️ فشل التحديث التلقائي لكود العميل:", err);
+                });
+            }
+          }
+        }
+      }
+    }
+
     if (!account) {
       return NextResponse.json(
         {
@@ -99,13 +139,7 @@ export async function GET(request) {
       ).catch((err) => console.error("Failed to record balance page visit:", err));
     }
 
-    const [dateRangeSetting, balanceHistory] = await Promise.all([
-      Settings.findOne({ key: "dateRange" }).lean(),
-      getBalanceHistory(activeCode).catch((historyError) => {
-        console.error("Failed to load balance history:", historyError);
-        return [];
-      }),
-    ]);
+    const dateRangeSetting = await Settings.findOne({ key: "dateRange" }).lean();
 
     // 3. إرجاع كافة البيانات المالية والعمليات
     return NextResponse.json({
@@ -118,7 +152,6 @@ export async function GET(request) {
       totals: account.totals,
       closingBalance: account.closingBalance,
       transactions: account.transactions || [],
-      balanceHistory,
     });
   } catch (error) {
     console.error("GET /api/client/balance error:", error);
