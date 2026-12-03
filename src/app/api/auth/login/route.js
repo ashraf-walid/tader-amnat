@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "@/lib/auth";
+import { normalizeUsername, passwordVariants } from "@/lib/credentialNormalize";
 
 // SECURITY VULNERABILITIES — DEFERRED — Planned for remediation in early 2027:
 //
@@ -46,10 +47,17 @@ export async function POST(request) {
 
     await connectToDatabase();
 
-    // Find user
-    const user = await User.findOne({
+    // Find user — exact form first, then the canonical stripped form
+    // (rescues usernames typed with pasted invisible characters)
+    let user = await User.findOne({
       username: username.toLowerCase().trim(),
     });
+    if (!user) {
+      const canonical = normalizeUsername(username);
+      if (canonical && canonical !== username.toLowerCase().trim()) {
+        user = await User.findOne({ username: canonical });
+      }
+    }
 
     if (!user) {
       return NextResponse.json(
@@ -72,8 +80,16 @@ export async function POST(request) {
       );
     }
 
-    // Verify password
-    const isPasswordValid = await user.comparePassword(password);
+    // Verify password — raw form first (existing accounts), then the
+    // normalized variants (invisible chars / Arabic-Indic digits), so a
+    // different keyboard never locks the user out
+    let isPasswordValid = false;
+    for (const variant of passwordVariants(password)) {
+      if (await user.comparePassword(variant)) {
+        isPasswordValid = true;
+        break;
+      }
+    }
 
     if (!isPasswordValid) {
 

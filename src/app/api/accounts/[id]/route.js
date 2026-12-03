@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateCache } from "@/lib/cache";
 import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertNotImpersonating } from "@/lib/auth";
+import { normalizeUsername, cleanPasswordForStorage } from "@/lib/credentialNormalize";
 import { logActivity } from "@/lib/activityLog";
 import { resolveCompanyAccount } from "@/lib/accountLink";
 
@@ -40,7 +41,7 @@ export async function PUT(request, { params }) {
     // Check if new username conflicts with another user
     if (username) {
       const existingUser = await User.findOne({
-        username: username.toLowerCase().trim(),
+        username: normalizeUsername(username),
         _id: { $ne: id },
       });
       if (existingUser) {
@@ -58,7 +59,7 @@ export async function PUT(request, { params }) {
 
     // Build update object — only include fields that were sent
     const updateFields = {};
-    if (username) updateFields.username = username.toLowerCase().trim();
+    if (username) updateFields.username = normalizeUsername(username);
     if (phone !== undefined) updateFields.phone = phone;
     if (officeName !== undefined) updateFields.officeName = officeName;
     if (role) updateFields.role = role;
@@ -88,7 +89,7 @@ export async function PUT(request, { params }) {
     // This avoids the pre-save hook double-hashing the already-hashed value
     if (password && password !== "") {
       const salt = await bcrypt.genSalt(10);
-      updateFields.password = await bcrypt.hash(password, salt);
+      updateFields.password = await bcrypt.hash(cleanPasswordForStorage(password), salt);
     }
 
     // Use findByIdAndUpdate with { strict: false } to bypass pre-save hook

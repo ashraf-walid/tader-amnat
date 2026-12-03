@@ -6,6 +6,7 @@ import CalculationLog from "@/models/CalculationLog";
 import cache, { CacheKeys, CacheTTL, invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
 import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertNotImpersonating } from "@/lib/auth";
+import { normalizeUsername, cleanPasswordForStorage } from "@/lib/credentialNormalize";
 import { resolveCompanyAccount } from "@/lib/accountLink";
 
 export const dynamic = "force-dynamic";
@@ -154,9 +155,11 @@ export async function POST(request) {
 
     await connectToDatabase();
 
-    // Check if username already exists
+    // Check if username already exists (canonical form: no invisible
+    // characters, so a pasted name can never haunt the login)
+    const canonicalUsername = normalizeUsername(username);
     const existingUser = await User.findOne({
-      username: username.toLowerCase().trim(),
+      username: canonicalUsername,
     });
 
     if (existingUser) {
@@ -188,8 +191,8 @@ export async function POST(request) {
 
     // Create new user
     const newUser = new User({
-      username: username.toLowerCase().trim(),
-      password, // Will be hashed by pre-save middleware
+      username: canonicalUsername,
+      password: cleanPasswordForStorage(password), // Cleaned, then hashed by pre-save middleware
       phone: phone || "",
       officeName: officeName || "",
       role: role || "client",
