@@ -5,6 +5,8 @@
 // rules stay unit-testable and shared between the API route and any
 // future client-side pre-checks.
 
+import { depositBankOptions } from "./bankAccounts.js";
+
 // Deposit images are a temporary verification aid for accounting: they
 // are kept for at most one week, then deleted automatically (TTL index
 // on DepositImage). The request record and the image hash stay forever.
@@ -17,21 +19,14 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // The banks the client can say he deposited into — the company's own
-// bank accounts, so accounting can match deposits against each bank's
-// statement. The admin can override this list at any time through the
-// Settings key `depositBanks` (an array of names) without a code
-// change; until then these defaults apply.
-export const DEFAULT_DEPOSIT_BANKS = [
-  "البنك الأهلي المصري",
-  "بنك مصر",
-  "بنك القاهرة",
-  "البنك التجاري الدولي (CIB)",
-  "QNB الأهلي",
-  "بنك الإسكندرية",
-  "بنك التعمير والإسكان",
-  "المصرف المتحد",
-  "بنك آخر",
-];
+// bank accounts from the bank-accounts page (the single source of
+// truth in src/lib/bankAccounts.js), one option per account, labelled
+// with the account's last four digits so accounting can match the
+// deposit against the exact account's statement. The admin can
+// override this list at any time through the Settings key
+// `depositBanks` (an array of names) without a code change; until
+// then the company's real accounts apply.
+export const DEFAULT_DEPOSIT_BANKS = depositBankOptions();
 
 /**
  * Resolves the effective bank list from a stored Settings value.

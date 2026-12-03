@@ -3,65 +3,8 @@
 import { useState } from "react";
 import { CopyIcon } from "@/components/Icons";
 
-// ─── بيانات الحسابات البنكية ─────────────────────────────────────────────────
-const BANK_ACCOUNTS = [
-  {
-    id: 1,
-    bank: "البنك الأهلي المصري",
-    account: "4083070470074700013",
-    currency: "جنيه مصري",
-    accent: "#3b82f6",
-  },
-  {
-    id: 2,
-    bank: "بنك مصر",
-    account: "2650199000000041",
-    currency: "جنيه مصري",
-    accent: "#10b981",
-  },
-  {
-    id: 3,
-    bank: "بنك قناة السويس — فرع ميناء دمياط",
-    account: "3130001010100101",
-    currency: "جنيه مصري",
-    accent: "#f59e0b",
-  },
-  {
-    id: 4,
-    bank: "البنك القطري الوطني الأهلي",
-    account: "2031572401836",
-    currency: "جنيه مصري",
-    accent: "#06b6d4",
-  },
-  {
-    id: 5,
-    bank: "البنك العربي الإفريقي الدولي",
-    account: "1007219410020201",
-    currency: "جنيه مصري",
-    accent: "#8b5cf6",
-  },
-  {
-    id: 6,
-    bank: "بنك الإسكندرية",
-    account: "331002993001",
-    currency: "جنيه مصري",
-    accent: "#ec4899",
-  },
-  {
-    id: 7,
-    bank: "البنك التجاري الدولي (CIB)",
-    account: "100005383085",
-    currency: "جنيه مصري",
-    accent: "#14b8a6",
-  },
-  {
-    id: 8,
-    bank: "البنك الأهلي المصري",
-    account: "4083070743303600012",
-    currency: "جنيه مصري",
-    accent: "#3b82f6",
-  },
-];
+// ─── بيانات الحسابات البنكية: مصدر واحد مشترك مع قائمة بنوك الإيداعات ───
+import { BANK_ACCOUNTS } from "@/lib/bankAccounts";
 
 // ─── Bank Card Component ─────────────────────────────────────────────────────
 function BankCard({ bank, copiedId, copiedField, onCopy }) {
