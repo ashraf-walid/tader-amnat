@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import cache from "@/lib/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, ForbiddenError } from "@/lib/auth";
 
 /**
  * GET /api/cache/stats
@@ -41,8 +41,12 @@ export async function GET(request) {
  */
 export async function DELETE(request) {
   try {
-    // Only admins can clear cache
-    requireAdmin(request);
+    // Only admins can clear cache — never accounts management
+    // (no delete/clear operations for that role).
+    const clearer = requireAdmin(request);
+    if (String(clearer.role).toLowerCase() === "accounts_manager") {
+      throw new ForbiddenError("Accounts management cannot clear the cache");
+    }
 
     cache.clear();
 

@@ -65,11 +65,11 @@ export function requireAuth(req) {
 
 /**
  * Ensures that the user admin then returns the decoded payload.
- * Allowed roles: admin, owner, employee.
+ * Allowed roles: admin, owner, employee, accounts_manager.
  */
 export function requireAdmin(req) {
   const decoded = requireAuth(req);
-  const ADMIN_ROLES = ["admin", "owner", "employee"];
+  const ADMIN_ROLES = ["admin", "owner", "employee", "accounts_manager"];
   if (!decoded || !ADMIN_ROLES.includes(String(decoded.role).toLowerCase())) {
     throw new ForbiddenError("Admin only");
   }
@@ -85,6 +85,21 @@ export function requireOwnerOrAdmin(req) {
   const PRIVILEGED_ROLES = ["admin", "owner"];
   if (!decoded || !PRIVILEGED_ROLES.includes(String(decoded.role).toLowerCase())) {
     throw new ForbiddenError("Admin or Owner only");
+  }
+  return decoded;
+}
+
+/**
+ * Ensures the user may create or edit platform users and employees:
+ * owner, admin, or accounts management (إدارة الحسابات). Deleting stays
+ * on requireOwnerOrAdmin / requireOwner — accounts management never
+ * passes those gates.
+ */
+export function requireUserManagers(req) {
+  const decoded = requireAuth(req);
+  const MANAGER_ROLES = ["admin", "owner", "accounts_manager"];
+  if (!decoded || !MANAGER_ROLES.includes(String(decoded.role).toLowerCase())) {
+    throw new ForbiddenError("User managers only");
   }
   return decoded;
 }

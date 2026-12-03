@@ -4,7 +4,7 @@ import User from "@/models/User";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { invalidateCache } from "@/lib/cache";
-import { requireAdmin, requireOwnerOrAdmin, assertNotImpersonating } from "@/lib/auth";
+import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertNotImpersonating } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
 import { resolveCompanyAccount } from "@/lib/accountLink";
 
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export async function PUT(request, { params }) {
   try {
     // 🔒 تحقق من صلاحيات المدير
-    const actor = requireOwnerOrAdmin(request);
+    const actor = requireUserManagers(request);
     assertNotImpersonating(actor);
 
     const { id } = await params;

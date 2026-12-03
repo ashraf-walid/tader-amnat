@@ -21,7 +21,7 @@ export const IMPERSONATION_TTL_SECONDS = 4 * 60 * 60;
 export function impersonationLandingPath(role) {
   const r = String(role || "").toLowerCase();
   if (r === "client") return "/client/balance";
-  if (r === "accounts_manager") return "/admin/deposits";
+  if (r === "accounts_manager") return "/admin";
   return "/";
 }
 

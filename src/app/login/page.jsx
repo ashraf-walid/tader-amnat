@@ -63,10 +63,8 @@ export default function LoginPage() {
       }
       // Redirect based on role
       const role = data.user?.role;
-      if (role === "admin" || role === "owner") {
+      if (role === "admin" || role === "owner" || role === "accounts_manager") {
         router.push("/admin");
-      } else if (role === "accounts_manager") {
-        router.push("/admin/deposits");
       } else if (role === "employee") {
         router.push("/");
       } else if (role === "client") {
