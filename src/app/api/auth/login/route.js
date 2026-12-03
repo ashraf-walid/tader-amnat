@@ -124,6 +124,15 @@ export async function POST(request) {
     });
 
     // Set HTTP-only cookie
+    // A fresh login abandons any parked impersonation session
+    response.cookies.set("owner-session", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 0,
+      path: "/",
+    });
+
     response.cookies.set("auth-token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

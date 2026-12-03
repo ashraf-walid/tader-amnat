@@ -101,6 +101,20 @@ export function requireOwner(req) {
 }
 
 /**
+ * Blocks state-changing account management during an impersonation
+ * session (the session token carries an `impersonatedBy` marker):
+ * while the owner is viewing as another user, creating/editing/
+ * deleting accounts — including password changes — stays locked.
+ */
+export function assertNotImpersonating(decoded) {
+  if (decoded && decoded.impersonatedBy) {
+    throw new ForbiddenError(
+      "هذا الإجراء غير متاح أثناء وضع المعاينة — أنهِ المعاينة أولاً"
+    );
+  }
+}
+
+/**
  * Server Component Guard: verifies auth-token cookie and redirects to /login on failure.
  * Returns the decoded payload if valid.
  */

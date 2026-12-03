@@ -6,7 +6,7 @@ import CalculationLog from "@/models/CalculationLog";
 import PageVisit from "@/models/PageVisit";
 import cache, { CacheKeys, CacheTTL, invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
-import { requireAdmin, requireOwnerOrAdmin } from "@/lib/auth";
+import { requireAdmin, requireOwnerOrAdmin, assertNotImpersonating } from "@/lib/auth";
 import { resolveCompanyAccount } from "@/lib/accountLink";
 
 export const dynamic = "force-dynamic";
@@ -155,6 +155,7 @@ export async function POST(request) {
   try {
     // 🔒 تحقق من صلاحيات المدير
     const actor = requireOwnerOrAdmin(request);
+    assertNotImpersonating(actor);
 
     const body = await request.json();
     const { username, password, phone, officeName, role, attempts, accountCode } = body;

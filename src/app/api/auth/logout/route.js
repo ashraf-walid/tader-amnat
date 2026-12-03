@@ -22,6 +22,15 @@ export async function POST() {
       path: '/',
     });
 
+    // Clear any parked owner session from impersonation
+    response.cookies.set('owner-session', '', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 0,
+      path: '/',
+    });
+
     return response;
 
   } catch (error) {

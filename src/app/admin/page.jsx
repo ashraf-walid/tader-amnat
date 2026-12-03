@@ -157,7 +157,7 @@ function CopyValue({ value, copiedKey, setCopiedKey, copyKey }) {
   );
 }
 
-function AccountDetails({ account, onEdit, onClose }) {
+function AccountDetails({ account, onEdit, onClose, onImpersonate }) {
   const [copiedKey, setCopiedKey] = useState("");
   if (!account) return null;
   const isActive = account.isActive !== false;
@@ -251,6 +251,11 @@ function AccountDetails({ account, onEdit, onClose }) {
       {/* Actions */}
       <div className="flex gap-2.5 justify-end pt-1">
         <Btn variant="ghost" onClick={onClose}>إغلاق</Btn>
+        {onImpersonate && (
+          <Btn variant="gold" onClick={onImpersonate} title="افتح التطبيق كما يراه هذا المستخدم بالضبط">
+            <Icon.Eye /> معاينة كالمستخدم
+          </Btn>
+        )}
         {onEdit && (
           <Btn variant="primary" onClick={onEdit}>
             <Icon.Edit /> تعديل الحساب
@@ -454,6 +459,26 @@ export default function AdminPage() {
   const [empSaving, setEmpSaving] = useState(false);
 
   const notify = (text, type = "success") => setToast({ text, type });
+
+  // Owner impersonation: switch this session to the selected user's —
+  // the server parks the owner session and issues a real one for him.
+  const startImpersonation = async (account) => {
+    try {
+      const res = await fetch("/api/auth/impersonation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: account.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = data.redirectTo || "/";
+      } else {
+        notify(data.error || "تعذر بدء المعاينة", "error");
+      }
+    } catch {
+      notify("حدث خطأ في الاتصال بالخادم", "error");
+    }
+  };
 
   const handleSort = (key) => {
     if (sortBy === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -1561,7 +1586,7 @@ export default function AdminPage() {
         {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner")} />}
       </Modal>
       <Modal open={modal === "details"} onClose={() => setModal(null)} title={selected?.role === "client" ? "تفاصيل العميل" : "تفاصيل الحساب"}>
-        {selected && <AccountDetails account={selected} onEdit={() => setModal("edit")} onClose={() => setModal(null)} />}
+        {selected && <AccountDetails account={selected} onEdit={() => setModal("edit")} onClose={() => setModal(null)} onImpersonate={userRole === "owner" && selected.role !== "owner" && selected.isActive !== false ? () => startImpersonation(selected) : null} />}
       </Modal>
       <Modal open={modal === "delete"} onClose={() => setModal(null)} title="تأكيد الحذف">
         {selected && (

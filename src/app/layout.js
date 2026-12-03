@@ -2,6 +2,7 @@ import "./globals.css";
 import { Alexandria } from "next/font/google";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ClientNavWrapper from "@/components/ClientNavWrapper";
+import ImpersonationBanner from "@/components/ImpersonationBanner";
 import { Providers } from "@/components/Providers";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }) {
         <Providers>
           <ServiceWorkerRegister />
           <AnalyticsTracker />
+          <ImpersonationBanner />
           <ClientNavWrapper />
           {children}
         </Providers>
