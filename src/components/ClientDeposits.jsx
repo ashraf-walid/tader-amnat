@@ -314,7 +314,6 @@ export default function ClientDeposits() {
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            capture="environment"
             onChange={onFileChange}
             className="hidden"
           />

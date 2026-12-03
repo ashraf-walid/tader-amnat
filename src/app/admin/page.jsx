@@ -845,6 +845,7 @@ export default function AdminPage() {
         </div>
 
         {/* ─── Statistics Cards ─── */}
+        {userRole !== "accounts_manager" && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
           {[
             { label: "عملاء مسجلون", value: stats.clients, color: "#60a5fa", icon: Icon.User, unit: "عميل" },
@@ -866,6 +867,7 @@ export default function AdminPage() {
             </div>
           ))}
         </div>
+        )}
 
         {/* ─── Taps ─── */}
         <div className="flex gap-2 mb-5 overflow-x-auto pb-1 -mx-1 px-1" role="tablist">
@@ -873,7 +875,9 @@ export default function AdminPage() {
             { id: "accounts", icon: <Icon.Users />, label: "إدارة الحسابات" },
             { id: "reports", icon: <Icon.Chart />, label: "التقارير" },
             { id: "rate", icon: <Icon.Currency />, label: "سعر الصرف" },
-            { id: "employees", icon: <Icon.Users />, label: "الموظفين" },
+            ...(userRole !== "accounts_manager" ? [
+              { id: "employees", icon: <Icon.Users />, label: "الموظفين" },
+            ] : []),
             ...(userRole === "owner" ? [
               { id: "navis", icon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>, label: "فواتير Navis" },
               { id: "activity", icon: <Icon.Shield size={15} />, label: "سجل الأحداث" },
@@ -1093,15 +1097,18 @@ export default function AdminPage() {
                         setRate(cleanRateInput(text));
                       }}
                       placeholder="0.0000"
+                      disabled={userRole === "accounts_manager"}
                       className="admin-input-gold w-full bg-slate-950 border-[1.5px] border-white/[0.12] rounded-[10px] text-[#f0b429] text-[22px] font-extrabold tracking-wide rtl outline-none py-3.5 px-4 pl-[52px] box-border"
                     />
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[12.5px] text-slate-400 font-semibold pointer-events-none">ج.م / $</span>
                   </div>
                 </Field>
-                <Btn variant="gold" onClick={saveRate} disabled={rateSaving}>
-                  {rateSaving ? <Spinner /> : <Icon.Check />}
-                  {rateSaving ? "جاري الحفظ..." : "حفظ سعر الصرف"}
-                </Btn>
+                {userRole !== "accounts_manager" && (
+                  <Btn variant="gold" onClick={saveRate} disabled={rateSaving}>
+                    {rateSaving ? <Spinner /> : <Icon.Check />}
+                    {rateSaving ? "جاري الحفظ..." : "حفظ سعر الصرف"}
+                  </Btn>
+                )}
                 {rateUpdatedAt && (
                   <p className="text-[11.5px] text-slate-500 text-center m-0">
                     آخر تعديل: {new Date(rateUpdatedAt).toLocaleDateString("ar-EG", { weekday: "long", year: "numeric", month: "2-digit", day: "2-digit" })} — {new Date(rateUpdatedAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
