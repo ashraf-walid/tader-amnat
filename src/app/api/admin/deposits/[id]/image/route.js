@@ -34,7 +34,18 @@ export async function GET(request, { params }) {
       );
     }
 
-    return new NextResponse(Buffer.from(image.data), {
+    // With .lean() the data field comes back as a BSON Binary, not a
+    // Node Buffer — Buffer.from(binary) silently yields ZERO bytes and
+    // the browser shows a broken image. Convert through the Binary's
+    // own buffer/position/length instead.
+    const raw = image.data;
+    const buffer = Buffer.isBuffer(raw)
+      ? raw
+      : typeof raw?.length === "function" && raw.buffer
+        ? Buffer.from(raw.buffer, raw.position || 0, raw.length())
+        : Buffer.from(raw);
+
+    return new NextResponse(buffer, {
       status: 200,
       headers: {
         "Content-Type": image.contentType || deposit.imageContentType || "image/jpeg",
