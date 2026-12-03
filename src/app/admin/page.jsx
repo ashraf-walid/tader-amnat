@@ -224,19 +224,14 @@ function AccountDetails({ account, onEdit, onClose, onImpersonate }) {
 
       {/* Activity */}
       <DetailSection title="النشاط">
-        <div className="grid grid-cols-2 gap-2.5 py-3">
+        <div className="grid grid-cols-1 gap-2.5 py-3">
           <div className="rounded-lg border border-[#f0b429]/20 bg-[#f0b429]/[0.07] px-3 py-2.5 text-center">
             <p className="m-0 text-lg font-extrabold leading-none text-[#f0b429]">{account.calculationsCount || 0}</p>
             <p className="m-0 mt-1.5 text-[10.5px] font-semibold text-slate-400">عملية حساب فواتير</p>
           </div>
-          <div className="rounded-lg border border-sky-400/20 bg-sky-400/[0.07] px-3 py-2.5 text-center">
-            <p className="m-0 text-lg font-extrabold leading-none text-sky-300">{account.balanceViewsCount || 0}</p>
-            <p className="m-0 mt-1.5 text-[10.5px] font-semibold text-slate-400">مرة فتح كشف الحساب</p>
-          </div>
         </div>
         <DetailRow label="آخر دخول">{formatDateTime(account.lastLogin)}</DetailRow>
         <DetailRow label="آخر فاتورة">{formatDateTime(account.lastCalculation)}</DetailRow>
-        <DetailRow label="آخر كشف حساب">{account.lastBalanceView ? formatDateTime(account.lastBalanceView) : "لم يفتح بعد"}</DetailRow>
       </DetailSection>
 
       {/* Registration */}
@@ -436,7 +431,7 @@ export default function AdminPage() {
   const [statsClearing, setStatsClearing] = useState(false);
   const [statsTargetClient, setStatsTargetClient] = useState("");
   const [statsSearchUser, setStatsSearchUser] = useState("");
-  const [statsTargetType, setStatsTargetType] = useState("calculationsCount"); // "calculationsCount" | "lastCalculation" | "lastBalanceView"
+  const [statsTargetType, setStatsTargetType] = useState("calculationsCount"); // "calculationsCount" | "lastCalculation"
   const [statsClearAllModal, setStatsClearAllModal] = useState(null); // null or targetType
   const [statsClearAllConfirm, setStatsClearAllConfirm] = useState("");
   const [dataSubTab, setDataSubTab] = useState("backups"); // "backups" | "stats" | "danger"
@@ -493,7 +488,6 @@ export default function AdminPage() {
     { key: "appStatus", label: "مثبت/ الإشعارات", sortable: false },
     { key: "calculationsCount", label: "الحساب", sortable: true },
     { key: "lastCalculation", label: "آخر فاتورة", sortable: true },
-    { key: "lastBalanceView", label: "صفحة الحساب", sortable: true },
     { key: "actions", label: "الإجراءات", sortable: false },
   ];
 
@@ -798,7 +792,6 @@ export default function AdminPage() {
       case "linkedAccountName": va = a.linkedAccountName || ""; vb = b.linkedAccountName || ""; break;
       case "calculationsCount": va = a.calculationsCount || 0; vb = b.calculationsCount || 0; break;
       case "lastCalculation": va = a.lastCalculation ? new Date(a.lastCalculation).getTime() : 0; vb = b.lastCalculation ? new Date(b.lastCalculation).getTime() : 0; break;
-      case "lastBalanceView": va = a.lastBalanceView ? new Date(a.lastBalanceView).getTime() : 0; vb = b.lastBalanceView ? new Date(b.lastBalanceView).getTime() : 0; break;
       case "lastLogin": va = a.lastLogin ? new Date(a.lastLogin).getTime() : 0; vb = b.lastLogin ? new Date(b.lastLogin).getTime() : 0; break;
       default: return 0;
     }
@@ -1022,17 +1015,6 @@ export default function AdminPage() {
                             <span className="text-[12px] text-slate-300 whitespace-nowrap">
                               {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
                             </span>
-                          ) : (
-                            <span className="text-[11.5px] text-slate-500 font-mono">--</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          {acc.lastBalanceView ? (
-                            <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
-                              {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
-                            </span>
-                          ) : !acc.accountCode ? (
-                            <span className="text-[11px] text-slate-500 font-mono tracking-wider" title="العميل غير مربوط بكود">no code</span>
                           ) : (
                             <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                           )}
@@ -1397,7 +1379,6 @@ export default function AdminPage() {
                           >
                             <option value="calculationsCount">عدد الحساب (تصفير العداد)</option>
                             <option value="lastCalculation">تاريخ آخر فاتورة (مسح السجلات)</option>
-                            <option value="lastBalanceView">تاريخ فتح صفحة الحساب (مسح الزيارة)</option>
                           </select>
 
                           <Btn
@@ -1462,15 +1443,6 @@ export default function AdminPage() {
                           مسح تاريخ آخر فاتورة للجميع
                         </Btn>
 
-                        <Btn
-                          variant="danger"
-                          size="sm"
-                          onClick={() => { setStatsClearAllModal("lastBalanceView"); setStatsClearAllConfirm(""); }}
-                          disabled={statsClearing}
-                        >
-                          <Icon.Trash size={14} />
-                          مسح تاريخ فتح صفحة الحساب للجميع
-                        </Btn>
                       </div>
                     </div>
                   )}

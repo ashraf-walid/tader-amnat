@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
-import { PageVisitsSection } from "./VisitsSection";
 import { DateReportSection } from "./DateReportSection";
 import { InvoicesByDateSection } from "./Invoices";
 
@@ -18,12 +17,6 @@ const REPORT_MODULES = [
     label: "الحسابات الجديدة",
     icon: Icon.Calendar,
     component: DateReportSection,
-  },
-  {
-    id: "page-visits",
-    label: "زيارات الصفحات",
-    icon: Icon.Users,
-    component: PageVisitsSection,
   },
 ];
 

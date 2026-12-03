@@ -4,7 +4,6 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ClientNavWrapper from "@/components/ClientNavWrapper";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
 import { Providers } from "@/components/Providers";
-import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -38,7 +37,6 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col">
         <Providers>
           <ServiceWorkerRegister />
-          <AnalyticsTracker />
           <ImpersonationBanner />
           <ClientNavWrapper />
           {children}

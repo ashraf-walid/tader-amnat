@@ -3,7 +3,6 @@ import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import PushSubscription from "@/models/PushSubscription";
 import CalculationLog from "@/models/CalculationLog";
-import PageVisit from "@/models/PageVisit";
 import cache, { CacheKeys, CacheTTL, invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
 import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertNotImpersonating } from "@/lib/auth";
@@ -71,41 +70,22 @@ export async function GET(request) {
       hasNotifications: false,
     }));
 
-    // 3️⃣ احسب حالة الإشعارات وتاريخ آخر فاتورة وزيارات كشف الرصيد لكل حساب
+    // 3️⃣ احسب حالة الإشعارات وتاريخ آخر فاتورة لكل حساب
     const userIds = users.map(u => u._id);
-    const [subs, lastCalculations, balanceVisits] = await Promise.all([
+    const [subs, lastCalculations] = await Promise.all([
       PushSubscription.find({ userId: { $in: userIds } }).select('userId').lean(),
       CalculationLog.aggregate([
         { $match: { userId: { $in: userIds } } },
         { $group: { _id: "$userId", lastCalculation: { $max: "$createdAt" } } },
       ]),
-      PageVisit.find({
-        userId: { $in: userIds },
-        page: "/client/balance",
-      }).select("userId lastVisitedAt visitCount").lean(),
     ]);
 
     const subSet = new Set(subs.map(s => s.userId.toString()));
     const calcDateMap = new Map(lastCalculations.map(c => [c._id.toString(), c.lastCalculation]));
-    const balanceVisitMap = new Map(
-      balanceVisits.map(v => [
-        v.userId.toString(),
-        { lastVisitedAt: v.lastVisitedAt, visitCount: v.visitCount || 0 },
-      ])
-    );
 
     accounts.forEach(acc => {
       acc.hasNotifications = subSet.has(acc.id);
       acc.lastCalculation = calcDateMap.get(acc.id) || null;
-      // لا يُحسب كشف الرصيد إلا للعملاء المربوطين بكود فعلي
-      if (acc.accountCode) {
-        const bVisit = balanceVisitMap.get(acc.id);
-        acc.lastBalanceView = bVisit?.lastVisitedAt || null;
-        acc.balanceViewsCount = bVisit?.visitCount || 0;
-      } else {
-        acc.lastBalanceView = null;
-        acc.balanceViewsCount = 0;
-      }
     });
 
     // 3️⃣ احفظ في الذاكرة لمدة 5 دقائق

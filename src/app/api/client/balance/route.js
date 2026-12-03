@@ -3,7 +3,6 @@ import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
 import Settings from "@/models/Settings";
 import User from "@/models/User";
-import PageVisit from "@/models/PageVisit";
 import { requireAuth, AuthError } from "@/lib/auth";
 import { shorterCodeCandidates, pickShorterCodeMatch } from "@/lib/codeMatch";
 
@@ -123,21 +122,8 @@ export async function GET(request) {
       );
     }
 
-    // جلب تاريخ الفترة وسجل الحساب باستخدام الكود الفعلي للحساب
+    // جلب تاريخ الفترة باستخدام الكود الفعلي للحساب
     const activeCode = account.accountCode || clientCodeStr;
-    const userId = decoded.userId || decoded.id;
-
-    // تسجيل فتح كشف الرصيد للعميل في الخلفية
-    if (userId && String(decoded.role || "").toLowerCase() === "client") {
-      PageVisit.findOneAndUpdate(
-        { userId, page: "/client/balance" },
-        {
-          $inc: { visitCount: 1 },
-          $set: { lastVisitedAt: new Date(), username: decoded.username || "", role: "client" },
-        },
-        { upsert: true }
-      ).catch((err) => console.error("Failed to record balance page visit:", err));
-    }
 
     const dateRangeSetting = await Settings.findOne({ key: "dateRange" }).lean();
 

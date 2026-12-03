@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import CalculationLog from "@/models/CalculationLog";
-import PageVisit from "@/models/PageVisit";
 import { requireOwner } from "@/lib/auth";
 import { logActivity } from "@/lib/activityLog";
 import { invalidateCache } from "@/lib/cache";
@@ -13,7 +12,7 @@ export const dynamic = "force-dynamic";
  * DELETE /api/accounts/stats
  * Deletes specific user activity data (Owner only).
  * Query params:
- * - target: "calculationsCount" | "lastCalculation" | "lastBalanceView"
+ * - target: "calculationsCount" | "lastCalculation"
  * - userId: optional (if omitted or empty, applies to ALL accounts)
  */
 export async function DELETE(request) {
@@ -23,7 +22,7 @@ export async function DELETE(request) {
     const target = searchParams.get("target")?.trim();
     const userId = searchParams.get("userId")?.trim();
 
-    if (!["calculationsCount", "lastCalculation", "lastBalanceView"].includes(target)) {
+    if (!["calculationsCount", "lastCalculation"].includes(target)) {
       return NextResponse.json(
         { success: false, error: "نوع البيانات المراد حذفها غير محدد أو غير صالح" },
         { status: 400 }
@@ -70,18 +69,6 @@ export async function DELETE(request) {
         break;
       }
 
-      case "lastBalanceView": {
-        if (userId) {
-          const res = await PageVisit.deleteMany({ userId, page: "/client/balance" });
-          affectedCount = res.deletedCount;
-          message = `تم مسح سجل فتح كشف الرصيد للمستخدم ${targetUser.username}`;
-        } else {
-          const res = await PageVisit.deleteMany({ page: "/client/balance" });
-          affectedCount = res.deletedCount;
-          message = `تم مسح سجل فتح كشف الرصيد لجميع المستخدمين (${affectedCount} سجل)`;
-        }
-        break;
-      }
     }
 
     // Invalidate accounts cache
