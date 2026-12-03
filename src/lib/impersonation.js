@@ -16,9 +16,13 @@ export const IMPERSONATION_TTL_SECONDS = 4 * 60 * 60;
 
 // Where each role lands right after impersonation starts: a client
 // goes straight to his balance — the page the owner most often wants
-// to verify — everyone else to the app home.
+// to verify — accounts management to the deposit review page, and
+// everyone else to the app home.
 export function impersonationLandingPath(role) {
-  return String(role || "").toLowerCase() === "client" ? "/client/balance" : "/";
+  const r = String(role || "").toLowerCase();
+  if (r === "client") return "/client/balance";
+  if (r === "accounts_manager") return "/admin/deposits";
+  return "/";
 }
 
 /** True when the decoded session token is an impersonation session. */

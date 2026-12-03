@@ -86,6 +86,23 @@ const DepositRequestSchema = new mongoose.Schema(
       enum: ["pending", "confirmed", "rejected"],
       default: "pending",
     },
+    // Filled by accounting during review (the later review step).
+    reviewedBy: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    // Mandatory when rejected (the reason the client sees); optional
+    // note when confirmed.
+    reviewNote: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   { timestamps: true },
 );

@@ -19,6 +19,12 @@ export const ROLES = [
     bg: "rgba(52,211,153,0.12)",
   },
   {
+    value: "accounts_manager",
+    label: "إدارة الحسابات",
+    color: "#2dd4bf",
+    bg: "rgba(45,212,191,0.12)",
+  },
+  {
     value: "client",
     label: "عميل",
     color: "#60a5fa",
@@ -26,7 +32,7 @@ export const ROLES = [
   },
 ];
 
-export const getRoleInfo = (v) => ROLES.find((r) => r.value === v) || ROLES[3];
+export const getRoleInfo = (v) => ROLES.find((r) => r.value === v) || ROLES.find((r) => r.value === "client");
 
 // ─── نموذج فارغ ─────────────────────────────────────────────────────────────
 export const EMPTY_FORM = {

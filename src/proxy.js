@@ -66,7 +66,15 @@ export async function proxy(req) {
 
     // ── Admin-only pages (/admin) ──
     if (matchesPath(pathname, ADMIN_ONLY_PAGES)) {
-      if (role !== "admin" && role !== "owner") {
+      // Accounts management (إدارة الحسابات) may open ONLY the deposit
+      // review page; every other admin page sends them back to it.
+      if (role === "accounts_manager") {
+        if (!matchesPath(pathname, ["/admin/deposits"])) {
+          const url = req.nextUrl.clone();
+          url.pathname = "/admin/deposits";
+          return NextResponse.redirect(url);
+        }
+      } else if (role !== "admin" && role !== "owner") {
         const url = req.nextUrl.clone();
         url.pathname = "/Storagecalculator";
         return NextResponse.redirect(url);
@@ -82,6 +90,11 @@ export async function proxy(req) {
     // ── Staff-only pages (/) ──
     // Home page is for owner, admin, employee only. Clients go to calculator.
     if (pathname === "/" && matchesPath(pathname, STAFF_ONLY)) {
+      if (role === "accounts_manager") {
+        const url = req.nextUrl.clone();
+        url.pathname = "/admin/deposits";
+        return NextResponse.redirect(url);
+      }
       if (role === "client") {
         const url = req.nextUrl.clone();
         url.pathname = "/Storagecalculator";

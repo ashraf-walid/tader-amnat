@@ -38,7 +38,7 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["owner", "admin", "employee", "client"],
+      enum: ["owner", "admin", "employee", "client", "accounts_manager"],
       default: "client",
     },
     attempts: {

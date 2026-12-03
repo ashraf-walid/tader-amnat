@@ -90,6 +90,19 @@ export function requireOwnerOrAdmin(req) {
 }
 
 /**
+ * Ensures that the user is accounts management (إدارة الحسابات) — the ONLY
+ * role allowed to review client deposits and accept or reject them.
+ * Not even the owner or an admin passes this gate.
+ */
+export function requireAccountsManager(req) {
+  const decoded = requireAuth(req);
+  if (!decoded || String(decoded.role).toLowerCase() !== "accounts_manager") {
+    throw new ForbiddenError("Accounts management only");
+  }
+  return decoded;
+}
+
+/**
  * Ensures that the user is the owner then returns the decoded payload.
  */
 export function requireOwner(req) {

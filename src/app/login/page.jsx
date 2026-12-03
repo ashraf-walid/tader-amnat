@@ -65,6 +65,8 @@ export default function LoginPage() {
       const role = data.user?.role;
       if (role === "admin" || role === "owner") {
         router.push("/admin");
+      } else if (role === "accounts_manager") {
+        router.push("/admin/deposits");
       } else if (role === "employee") {
         router.push("/");
       } else if (role === "client") {
