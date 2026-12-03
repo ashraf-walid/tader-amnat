@@ -270,6 +270,13 @@ export function useStorageCalculator(adminExchangeRate) {
       return;
     }
 
+    // Never calculate without a valid exchange rate — a missing or
+    // corrupt rate silently produced a 0 EGP total before this guard.
+    if (!(typeof exchangeRate === "number" && Number.isFinite(exchangeRate) && exchangeRate > 0)) {
+      setError("سعر الصرف غير متاح حاليًا — لا يمكن إتمام الحساب. يرجى المحاولة بعد قليل أو التواصل مع الإدارة.");
+      return;
+    }
+
     // Use one attempt and track calculation (Attempts API call is temporarily suspended)
     /*
     setAttemptsLoading(true);

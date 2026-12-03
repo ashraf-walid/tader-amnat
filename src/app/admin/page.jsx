@@ -766,7 +766,7 @@ export default function AdminPage() {
 
   const unsorted = accounts.filter((a) => {
     if (userRole !== "owner" && a.role === "owner") return false;
-    const matchRole = roleFilter === "all" || a.role === roleFilter;
+    const matchRole = roleFilter === "all" || (roleFilter === "unlinked" ? !a.accountCode : a.role === roleFilter);
     const matchPwa = pwaFilter === "all" ||
       (pwaFilter === "installed" && a.isPwaInstalled) ||
       (pwaFilter === "not-installed" && !a.isPwaInstalled);
@@ -907,6 +907,7 @@ export default function AdminPage() {
                   className={`${inputCls} py-2 px-3 flex-1 cursor-pointer w-full`}>
                   <option value="all">كل الأدوار</option>
                   {(userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner")).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  <option value="unlinked">🔗 غير مربوطين بحساب شركة ({accounts.filter((x) => !x.accountCode).length})</option>
                 </select>
                 <select value={pwaFilter} onChange={(e) => setPwaFilter(e.target.value)}
                   className={`${inputCls} py-2 px-3 flex-1 cursor-pointer w-full`}>

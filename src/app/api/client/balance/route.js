@@ -116,7 +116,7 @@ export async function GET(request) {
       return NextResponse.json(
         {
           success: false,
-          error: `لم يتم العثور على بيانات مالية لكود الحساب: ${decoded.accountCode}`,
+          error: `لا توجد بيانات مالية لحسابك في آخر تحديث وارد من الشركة (كود الحساب: ${decoded.accountCode}). لو استمرت المشكلة، تواصل مع الإدارة.`,
         },
         { status: 404 }
       );

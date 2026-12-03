@@ -3,6 +3,7 @@ import { Alexandria } from "next/font/google";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ClientNavWrapper from "@/components/ClientNavWrapper";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
+import NotificationPrompt from "@/components/NotificationPrompt";
 import { Providers } from "@/components/Providers";
 
 const alexandria = Alexandria({
@@ -38,6 +39,7 @@ export default function RootLayout({ children }) {
         <Providers>
           <ServiceWorkerRegister />
           <ImpersonationBanner />
+          <NotificationPrompt />
           <ClientNavWrapper />
           {children}
         </Providers>

@@ -176,3 +176,43 @@ export async function disableNotifications() {
     isOperationInProgress = false; // 🔓 unlock the operation
   }
 }
+/**
+ * Quiet variant of enableNotifications for inline prompts (no alerts or
+ * confirms): resolves to "enabled" | "denied" | "dismissed" |
+ * "unsupported" | "error" so the caller can render its own feedback.
+ */
+export async function enableNotificationsQuiet() {
+  if (typeof window === "undefined") return "unsupported";
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    return "unsupported";
+  }
+  if (isOperationInProgress) return "error";
+  try {
+    isOperationInProgress = true;
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return permission === "denied" ? "denied" : "dismissed";
+    const registration = await navigator.serviceWorker.ready;
+    if (!registration || !registration.pushManager) return "unsupported";
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!vapidPublicKey) return "error";
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
+    }
+    const res = await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(subscription),
+    });
+    if (!res.ok) return "error";
+    return "enabled";
+  } catch (err) {
+    console.error("enableNotificationsQuiet error:", err);
+    return "error";
+  } finally {
+    isOperationInProgress = false;
+  }
+}
