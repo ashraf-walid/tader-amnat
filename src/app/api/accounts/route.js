@@ -65,6 +65,7 @@ export async function GET(request) {
       isActive: user.isActive,
       isPwaInstalled: user.isPwaInstalled || false,
       lastLogin: user.lastLogin,
+      lastBalanceView: user.lastBalanceViewAt || null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       hasNotifications: false,

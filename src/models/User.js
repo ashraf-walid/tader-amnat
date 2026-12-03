@@ -55,6 +55,11 @@ const UserSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // آخر فتح لكشف الحساب (يُختم من مسار الرصيد عند فتح العميل حسابه)
+    lastBalanceViewAt: {
+      type: Date,
+      default: null,
+    },
     isActive: {
       type: Boolean,
       default: true,

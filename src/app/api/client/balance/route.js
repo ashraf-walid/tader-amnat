@@ -125,6 +125,29 @@ export async function GET(request) {
     // جلب تاريخ الفترة باستخدام الكود الفعلي للحساب
     const activeCode = account.accountCode || clientCodeStr;
 
+    // ختم "آخر فتح لكشف الحساب" على حساب العميل نفسه — حقل واحد فقط،
+    // يُحدّث في الخلفية وبحد أقصى مرة كل ١٠ دقائق، ولا يُختم أثناء المعاينة
+    const viewerId = decoded.userId || decoded.id;
+    if (
+      viewerId &&
+      String(decoded.role || "").toLowerCase() === "client" &&
+      !decoded.impersonatedBy
+    ) {
+      const now = new Date();
+      const staleBefore = new Date(now.getTime() - 10 * 60 * 1000);
+      User.updateOne(
+        {
+          _id: viewerId,
+          $or: [
+            { lastBalanceViewAt: null },
+            { lastBalanceViewAt: { $exists: false } },
+            { lastBalanceViewAt: { $lt: staleBefore } },
+          ],
+        },
+        { $set: { lastBalanceViewAt: now } }
+      ).catch((err) => console.error("Failed to stamp balance view:", err));
+    }
+
     const dateRangeSetting = await Settings.findOne({ key: "dateRange" }).lean();
 
     // 3. إرجاع كافة البيانات المالية والعمليات

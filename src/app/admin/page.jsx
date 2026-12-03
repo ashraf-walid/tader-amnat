@@ -232,6 +232,7 @@ function AccountDetails({ account, onEdit, onClose, onImpersonate }) {
         </div>
         <DetailRow label="آخر دخول">{formatDateTime(account.lastLogin)}</DetailRow>
         <DetailRow label="آخر فاتورة">{formatDateTime(account.lastCalculation)}</DetailRow>
+        <DetailRow label="آخر كشف حساب">{account.lastBalanceView ? formatDateTime(account.lastBalanceView) : "لم يفتح بعد"}</DetailRow>
       </DetailSection>
 
       {/* Registration */}
@@ -488,12 +489,13 @@ export default function AdminPage() {
     { key: "appStatus", label: "مثبت/ الإشعارات", sortable: false },
     { key: "calculationsCount", label: "الحساب", sortable: true },
     { key: "lastCalculation", label: "آخر فاتورة", sortable: true },
+    { key: "lastBalanceView", label: "صفحة الحساب", sortable: true },
     { key: "actions", label: "الإجراءات", sortable: false },
   ];
 
   useEffect(() => {
     fetch("/api/auth/me").then((res) => res.json()).then((data) => {
-      if (data.success && (data.user.role === "admin" || data.user.role === "owner")) { setIsAdmin(true); setUserRole(data.user.role); }
+      if (data.success && (data.user.role === "admin" || data.user.role === "owner" || data.user.role === "accounts_manager")) { setIsAdmin(true); setUserRole(data.user.role); }
       else window.location.href = "/login";
     }).catch(() => { window.location.href = "/login"; }).finally(() => setAuthLoaded(true));
   }, []);
@@ -792,6 +794,7 @@ export default function AdminPage() {
       case "linkedAccountName": va = a.linkedAccountName || ""; vb = b.linkedAccountName || ""; break;
       case "calculationsCount": va = a.calculationsCount || 0; vb = b.calculationsCount || 0; break;
       case "lastCalculation": va = a.lastCalculation ? new Date(a.lastCalculation).getTime() : 0; vb = b.lastCalculation ? new Date(b.lastCalculation).getTime() : 0; break;
+      case "lastBalanceView": va = a.lastBalanceView ? new Date(a.lastBalanceView).getTime() : 0; vb = b.lastBalanceView ? new Date(b.lastBalanceView).getTime() : 0; break;
       case "lastLogin": va = a.lastLogin ? new Date(a.lastLogin).getTime() : 0; vb = b.lastLogin ? new Date(b.lastLogin).getTime() : 0; break;
       default: return 0;
     }
@@ -1015,6 +1018,17 @@ export default function AdminPage() {
                             <span className="text-[12px] text-slate-300 whitespace-nowrap">
                               {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
                             </span>
+                          ) : (
+                            <span className="text-[11.5px] text-slate-500 font-mono">--</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {acc.lastBalanceView ? (
+                            <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
+                              {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
+                            </span>
+                          ) : !acc.accountCode ? (
+                            <span className="text-[11px] text-slate-500 font-mono tracking-wider" title="العميل غير مربوط بكود">no code</span>
                           ) : (
                             <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                           )}

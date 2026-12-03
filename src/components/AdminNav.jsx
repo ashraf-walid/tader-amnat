@@ -91,7 +91,7 @@ const NAV_ITEMS = [
   { href: '/client/balance', label: 'رصيد الحساب', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'client'] },
   { href: '/client/deposits', label: 'إيداعاتي', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
   { href: '/client/consolidated-balance', label: 'الرصيد المجمع', icon: NavChartIcon, exactMatch: true, roles: ['client'] },
-  { href: '/employees', label: 'الموظفين المتاحين', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
+  { href: '/employees', label: 'الموظفين المتاحين', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/bank-accounts', label: 'الحسابات البنكية', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
   { href: '/Storagecalculator/rates', label: 'التعريفه', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'accounts_manager'] },
 ];
@@ -356,7 +356,7 @@ export default function AdminNav() {
 
                 {/* روابط */}
                 <div className="py-1.5">
-                  {(user.role === 'admin' || user.role === 'owner') && (
+                  {(user.role === 'admin' || user.role === 'owner' || user.role === 'accounts_manager') && (
                     <>
                       <Link
                         href="/admin"
