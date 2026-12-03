@@ -88,6 +88,7 @@ const NAV_ITEMS = [
   { href: '/', label: 'الحسابات', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'admin', 'employee'] },
   { href: '/Storagecalculator', label: 'أرضيات', icon: NavMonitorIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/client/balance', label: 'رصيد الحساب', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'client'] },
+  { href: '/client/deposits', label: 'إيداعاتي', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
   { href: '/employees', label: 'الموظفين المتاحين', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/bank-accounts', label: 'الحسابات البنكية', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/Storagecalculator/rates', label: 'التعريفه', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee'] },

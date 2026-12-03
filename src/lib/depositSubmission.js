@@ -16,19 +16,60 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+// The banks the client can say he deposited into — the company's own
+// bank accounts, so accounting can match deposits against each bank's
+// statement. The admin can override this list at any time through the
+// Settings key `depositBanks` (an array of names) without a code
+// change; until then these defaults apply.
+export const DEFAULT_DEPOSIT_BANKS = [
+  "البنك الأهلي المصري",
+  "بنك مصر",
+  "بنك القاهرة",
+  "البنك التجاري الدولي (CIB)",
+  "QNB الأهلي",
+  "بنك الإسكندرية",
+  "بنك التعمير والإسكان",
+  "المصرف المتحد",
+  "بنك آخر",
+];
+
+/**
+ * Resolves the effective bank list from a stored Settings value.
+ * Falls back to the defaults unless the value is a non-empty array of
+ * non-empty strings.
+ */
+export function resolveDepositBanks(settingsValue) {
+  if (Array.isArray(settingsValue)) {
+    const cleaned = settingsValue
+      .filter((b) => typeof b === "string")
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (cleaned.length > 0) return cleaned;
+  }
+  return DEFAULT_DEPOSIT_BANKS;
+}
+
 /**
  * Validate one deposit submission.
- * The client enters ONLY the amount and the deposit image — no
- * transaction/reference number (it is sometimes very long); everything
- * else on the receipt is read from the image at review time.
+ * The client enters ONLY the amount, the bank he deposited into, and
+ * the deposit image — no transaction/reference number (it is sometimes
+ * very long); everything else on the receipt is read from the image at
+ * review time.
  *
- * @param {{ amount: unknown, imageType?: string, imageSize?: number, declarationAccepted?: boolean }} input
- * @returns {{ ok: true, amount: number } | { ok: false, error: string }}
+ * @param {{ amount: unknown, bank?: unknown, banks?: string[], imageType?: string, imageSize?: number, declarationAccepted?: boolean }} input
+ * @returns {{ ok: true, amount: number, bank: string } | { ok: false, error: string }}
  */
-export function validateDepositInput({ amount, imageType, imageSize, declarationAccepted } = {}) {
+export function validateDepositInput({ amount, bank, banks, imageType, imageSize, declarationAccepted } = {}) {
   const value = typeof amount === "string" ? Number(amount.trim()) : Number(amount);
   if (!Number.isFinite(value) || value <= 0) {
     return { ok: false, error: "يرجى إدخال مبلغ إيداع صحيح أكبر من صفر" };
+  }
+  const bankName = typeof bank === "string" ? bank.trim() : "";
+  if (!bankName) {
+    return { ok: false, error: "يرجى اختيار البنك الذي أودعت فيه المبلغ" };
+  }
+  if (Array.isArray(banks) && banks.length > 0 && !banks.includes(bankName)) {
+    return { ok: false, error: "البنك المختار غير متاح — اختر من قائمة بنوك الشركة" };
   }
   if (declarationAccepted !== true) {
     return { ok: false, error: "يرجى تأكيد إقرار الإيداع قبل الإرسال" };
@@ -42,7 +83,7 @@ export function validateDepositInput({ amount, imageType, imageSize, declaration
   if (imageSize > MAX_IMAGE_BYTES) {
     return { ok: false, error: "حجم الصورة أكبر من الحد المسموح (5 ميجابايت)" };
   }
-  return { ok: true, amount: value };
+  return { ok: true, amount: value, bank: bankName };
 }
 
 /** Human-facing reference number issued to the client as his receipt. */

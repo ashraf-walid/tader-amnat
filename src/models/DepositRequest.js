@@ -47,6 +47,14 @@ const DepositRequestSchema = new mongoose.Schema(
       required: true,
       min: 0.01,
     },
+    // The company bank the client deposited into (chosen from the
+    // company's bank list) — lets accounting match the deposit against
+    // that bank's statement during review.
+    bank: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     // SHA-256 of the submitted image. Unique: the same image can never
     // be submitted twice, even after the image itself is deleted.
     imageHash: {

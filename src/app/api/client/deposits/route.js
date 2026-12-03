@@ -6,6 +6,7 @@ import {
   validateDepositInput,
   formatDepositReference,
   imageExpiresAt,
+  resolveDepositBanks,
 } from "@/lib/depositSubmission";
 import User from "@/models/User";
 import Settings from "@/models/Settings";
@@ -62,13 +63,14 @@ async function requireLinkedClient(request) {
 
 /**
  * POST /api/client/deposits
- * A linked client submits a bank deposit: amount + deposit image only,
- * plus his explicit in-request declaration. The image is stored in
+ * A linked client submits a bank deposit: amount + bank + deposit
+ * image only, plus his explicit in-request declaration. The image is stored in
  * MongoDB and auto-deleted after one week; the request record and the
  * image hash are the permanent proof. Returns the reference number as
  * the client's receipt.
  *
- * FormData fields: amount (number), declaration ("true"), image (file).
+ * FormData fields: amount (number), bank (string), declaration
+ * ("true"), image (file).
  */
 export async function POST(request) {
   try {
@@ -83,10 +85,15 @@ export async function POST(request) {
       );
     }
 
+    const banksSetting = await Settings.findOne({ key: "depositBanks" }).select("value").lean();
+    const banks = resolveDepositBanks(banksSetting?.value);
+
     const image = form.get("image");
     const hasImage = image && typeof image === "object" && typeof image.arrayBuffer === "function";
     const validation = validateDepositInput({
       amount: form.get("amount"),
+      bank: form.get("bank"),
+      banks,
       imageType: hasImage ? image.type : undefined,
       imageSize: hasImage ? image.size : undefined,
       declarationAccepted: form.get("declaration") === "true",
@@ -129,6 +136,7 @@ export async function POST(request) {
         accountCode: user.accountCode,
         linkedAccountName: user.linkedAccountName,
         amount: validation.amount,
+        bank: validation.bank,
         imageHash,
         imageContentType: image.type,
         imageSize: buffer.length,
@@ -164,6 +172,7 @@ export async function POST(request) {
         reference,
         status: "pending",
         amount: validation.amount,
+        bank: validation.bank,
         accountCode: user.accountCode,
         linkedAccountName: user.linkedAccountName,
         submittedAt: deposit.createdAt,
@@ -198,20 +207,25 @@ export async function GET(request) {
     const { user, response } = await requireLinkedClient(request);
     if (response) return response;
 
+    const banksSetting = await Settings.findOne({ key: "depositBanks" }).select("value").lean();
+    const banks = resolveDepositBanks(banksSetting?.value);
+
     const deposits = await DepositRequest.find({ userId: user._id })
       .sort({ createdAt: -1 })
       .limit(50)
       .select(
-        "reference amount status accountCode linkedAccountName imageHash imageExpiresAt createdAt",
+        "reference amount bank status accountCode linkedAccountName imageHash imageExpiresAt createdAt",
       )
       .lean();
 
     const now = Date.now();
     return NextResponse.json({
       success: true,
+      banks,
       deposits: deposits.map((d) => ({
         reference: d.reference,
         amount: d.amount,
+        bank: d.bank || "",
         status: d.status,
         accountCode: d.accountCode,
         linkedAccountName: d.linkedAccountName,

@@ -195,6 +195,13 @@ export default function ClientBalance() {
             <p className="text-slate-400 font-medium">
               {accountName}
             </p>
+            <Link
+              href="/client/deposits"
+              className="inline-flex items-center gap-2 mt-2 px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-500 transition-colors font-medium text-sm no-underline cursor-pointer"
+            >
+              <PlusIcon size={16} />
+              إيداع جديد
+            </Link>
             {dateRange && (
               <p className="text-blue-400 text-sm font-bold">
                 {dateRange}
