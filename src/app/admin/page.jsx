@@ -263,7 +263,7 @@ function AccountDetails({ account, onEdit, onClose, onImpersonate }) {
 }
 
 // ─── Account Form ─────────────────────────────────────────────────────────────
-function AccountForm({ initial, onSubmit, onCancel, isSaving, visibleRoles }) {
+function AccountForm({ initial, onSubmit, onCancel, onDelete, isSaving, visibleRoles }) {
   const [form, setForm] = useState(() => {
     if (initial) {
       return { ...EMPTY_FORM, ...initial };
@@ -347,12 +347,20 @@ function AccountForm({ initial, onSubmit, onCancel, isSaving, visibleRoles }) {
         <Input type="number" min="0" step="1" value={form.attempts} onChange={set("attempts")} placeholder="5" suffix="محاولة" />
       </Field> */}
 
-      <div className="flex gap-2.5 mt-1.5 justify-end">
-        <Btn variant="ghost" onClick={onCancel}>إلغاء</Btn>
-        <Btn variant="primary" onClick={handleSubmit} disabled={isSaving}>
-          {isSaving ? <Spinner /> : <Icon.Check />}
-          {isSaving ? "جاري الحفظ..." : initial ? "حفظ التعديلات" : "إضافة الحساب"}
-        </Btn>
+      <div className={`flex items-center gap-2.5 mt-1.5 flex-wrap ${onDelete ? "justify-between" : "justify-end"}`}>
+        {onDelete && (
+          <Btn variant="danger" onClick={onDelete} disabled={isSaving} title="حذف الحساب">
+            <Icon.Trash />
+            حذف
+          </Btn>
+        )}
+        <div className="flex gap-2.5">
+          <Btn variant="ghost" onClick={onCancel}>إلغاء</Btn>
+          <Btn variant="primary" onClick={handleSubmit} disabled={isSaving}>
+            {isSaving ? <Spinner /> : <Icon.Check />}
+            {isSaving ? "جاري الحفظ..." : initial ? "حفظ التعديلات" : "إضافة الحساب"}
+          </Btn>
+        </div>
       </div>
     </div>
   );
@@ -484,14 +492,14 @@ export default function AdminPage() {
 
 
   const COLUMNS = [
-    { key: "index", label: "م", sortable: false },
-    { key: "username", label: "الاسم", sortable: true },
-    { key: "linkedAccountName", label: "اسم الحساب", sortable: true },
-    { key: "appStatus", label: "مثبت/ الإشعارات", sortable: false },
-    { key: "calculationsCount", label: "الحساب", sortable: true },
-    { key: "lastCalculation", label: "آخر فاتورة", sortable: true },
-    { key: "lastBalanceView", label: "صفحة الحساب", sortable: true },
-    { key: "actions", label: "الإجراءات", sortable: false },
+    { key: "index", label: "م", sortable: false, thCls: "w-10 px-2 text-center" },
+    { key: "username", label: "الاسم", sortable: true, thCls: "w-[180px] px-4 text-right" },
+    { key: "linkedAccountName", label: "اسم الحساب", sortable: true, thCls: "w-auto px-4 text-right" },
+    { key: "appStatus", label: "مثبت/ الإشعارات", sortable: false, thCls: "w-[108px] px-2 text-center" },
+    { key: "calculationsCount", label: "الحساب", sortable: true, thCls: "w-[74px] px-2 text-center" },
+    { key: "lastCalculation", label: "آخر فاتورة", sortable: true, thCls: "w-[96px] px-2 text-center" },
+    { key: "lastBalanceView", label: "صفحة الحساب", sortable: true, thCls: "w-[104px] px-2 text-center" },
+    { key: "actions", label: "الإجراءات", sortable: false, thCls: "w-[72px] px-2 text-center" },
   ];
 
   useEffect(() => {
@@ -934,13 +942,13 @@ export default function AdminPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse rtl min-w-[700px]">
+                <table className="w-full table-fixed border-collapse rtl min-w-[760px]">
                   <thead>
                     <tr className="bg-white/[0.03]">
                       {COLUMNS.map((col) => (
                         <th key={col.key}
                           onClick={col.sortable ? () => handleSort(col.key) : undefined}
-                          className={`px-4 py-3 text-right text-xs font-bold text-slate-400 border-b border-white/[0.07] whitespace-nowrap select-none ${col.sortable ? "cursor-pointer hover:text-slate-200 transition-colors duration-150" : ""}`}>
+                          className={`${col.thCls} py-3 text-xs font-bold text-slate-400 border-b border-white/[0.07] whitespace-nowrap select-none ${col.sortable ? "cursor-pointer hover:text-slate-200 transition-colors duration-150" : ""}`}>
                           <span className="inline-flex items-center gap-1">
                             {col.label}
                             {col.sortable && sortBy === col.key && (
@@ -960,12 +968,13 @@ export default function AdminPage() {
                           onClick={() => { setSelected(acc); setModal("details"); }}
                           style={gc ? { boxShadow: `inset -4px 0 0 ${gc.dot}` } : undefined}
                           className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
-                          <td className="px-4 py-5 text-xs text-slate-400 font-semibold text-center w-12">
+                          <td className="px-2 py-5 text-xs text-slate-400 font-semibold text-center">
                             {idx + 1}
                           </td>
-                          <td className="px-4 py-5 max-w-[150px]">
+                          <td className="px-4 py-5">
                             <button
                               type="button"
+                              dir="auto"
                               onClick={() => { setSelected(acc); setModal("details"); }}
                               className="bg-transparent border-none p-0 m-0 text-sm font-semibold text-slate-100 cursor-pointer hover:text-sky-400 transition-colors duration-150 text-right block w-full truncate"
                               title={acc.username}
@@ -973,7 +982,7 @@ export default function AdminPage() {
                               {acc.username}
                             </button>
                           </td>
-                          <td className="px-4 py-5 max-w-[180px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
+                          <td className="px-4 py-5" style={gc ? { backgroundColor: gc.bg } : undefined}>
                             {acc.linkedAccountName ? (
                               <span className="flex items-center gap-2 min-w-0">
                                 {gc && (
@@ -983,7 +992,7 @@ export default function AdminPage() {
                                     title={`حساب شركة واحد مشترك بين ${groupCount} من مستخدمي المنصة`}
                                   />
                                 )}
-                                <span className="block truncate min-w-0 flex-1 text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
+                                <span dir="auto" className="block truncate min-w-0 flex-1 text-right text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
                                   {acc.linkedAccountName}
                                 </span>
                               </span>
@@ -991,7 +1000,7 @@ export default function AdminPage() {
                               <span className="text-slate-600 text-xs">غير مرتبط</span>
                             )}
                           </td>
-                          <td className="px-3 py-5">
+                          <td className="px-2 py-5 text-center">
                             <div className="flex items-center justify-center gap-2">
                               {acc.isPwaInstalled ? (
                                 <span className="text-green-500 text-base leading-none" title="مثبت على الجهاز (PWA)">
@@ -1014,12 +1023,12 @@ export default function AdminPage() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-5">
+                          <td className="px-2 py-5 text-center">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-[3px] rounded-full text-[11.5px] font-bold text-[#f0b429] bg-[#f0b429]/10 border border-[#f0b429]/25 whitespace-nowrap">
                               {acc.calculationsCount || 0}
                             </span>
                           </td>
-                          <td className="px-4 py-5">
+                          <td className="px-2 py-5 text-center">
                             {acc.lastCalculation ? (
                               <span className="text-[12px] text-slate-300 whitespace-nowrap">
                                 {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
@@ -1028,7 +1037,7 @@ export default function AdminPage() {
                               <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                             )}
                           </td>
-                          <td className="px-4 py-5">
+                          <td className="px-2 py-5 text-center">
                             {acc.lastBalanceView ? (
                               <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
                                 {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
@@ -1039,19 +1048,11 @@ export default function AdminPage() {
                               <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                             )}
                           </td>
-                          <td className="px-4 py-5" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex gap-1.5">
-                              {/* <Btn size="xs" variant="ghost" title="تجديد المحاولات" onClick={() => { setSelected(acc); setNewAttempts(""); setModal("attempts"); }}>
-                              <Icon.Refresh />
-                            </Btn> */}
+                          <td className="px-2 py-5 text-center" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex justify-center gap-1.5">
                               <Btn size="xs" variant="ghost" title="تعديل" onClick={() => { setSelected(acc); setModal("edit"); }}>
                                 <Icon.Edit />
                               </Btn>
-                              {userRole === "owner" && acc.role !== "owner" && (
-                                <Btn size="xs" variant="danger" title="حذف" onClick={() => { setSelected(acc); setDeleteConfirm(""); setModal("delete"); }}>
-                                  <Icon.Trash />
-                                </Btn>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -1588,7 +1589,7 @@ export default function AdminPage() {
         <AccountForm onSubmit={addAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner" && (userRole !== "accounts_manager" || r.value !== "admin"))} />
       </Modal>
       <Modal open={modal === "edit"} onClose={() => setModal(null)} title="تعديل الحساب">
-        {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner" && (userRole !== "accounts_manager" || r.value !== "admin"))} />}
+        {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} onDelete={userRole === "owner" && selected.role !== "owner" ? () => { setDeleteConfirm(""); setModal("delete"); } : undefined} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner" && (userRole !== "accounts_manager" || r.value !== "admin"))} />}
       </Modal>
       <Modal open={modal === "details"} onClose={() => setModal(null)} title={selected?.role === "client" ? "تفاصيل العميل" : "تفاصيل الحساب"}>
         {selected && <AccountDetails account={selected} onEdit={() => setModal("edit")} onClose={() => setModal(null)} onImpersonate={userRole === "owner" && selected.role !== "owner" && selected.isActive !== false ? () => startImpersonation(selected) : null} />}
