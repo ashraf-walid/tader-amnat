@@ -1,11 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "schedules": {
-    "exchange-rate": {
-      "schedule": "0 15 * * 0-4",
-      "timezone": "Africa/Cairo",
+  "crons": [
+    {
       "path": "/api/cron/exchange-rate",
-      "requestMethod": "GET"
+      "schedule": "0 13 * * *"
     }
-  }
+  ]
 }

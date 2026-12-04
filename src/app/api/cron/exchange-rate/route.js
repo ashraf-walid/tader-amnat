@@ -2,34 +2,37 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Settings from "@/models/Settings";
 import { notifyAdmins, saveExchangeRate } from "@/lib/exchangeRate";
+import { parseCbeUsdSellRate, CBE_RATES_URL } from "@/lib/cbeRates";
 
 export const dynamic = "force-dynamic";
 
-const SOURCE_URL = "https://allratestoday.com/api/open/central-bank/cbe";
+// The source is the Central Bank of Egypt's own rates page — no
+// third-party mirror. The bank offers no public API/webhook, so the
+// daily cron reads its published table directly.
 const AUTO_SETTING_KEY = "exchangeRateAuto";
 const MAX_CHANGE_RATIO = 0.05;
 const HISTORY_LIMIT = 30;
 
 async function fetchUsdSellRate() {
-  const response = await fetch(SOURCE_URL, {
+  const response = await fetch(CBE_RATES_URL, {
     cache: "no-store",
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      // The bank's site serves a trimmed page to unknown agents.
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "Accept-Language": "ar",
+    },
   });
   if (!response.ok) {
-    throw new Error(`Rate source returned ${response.status}`);
+    throw new Error(`CBE rates page returned ${response.status}`);
   }
 
-  const data = await response.json();
-  const sellRate = data.rates?.find(
-    (r) => r.base === "USD" && r.quote === "EGP" && r.type === "sell",
-  );
-  const rate = Math.round(Number(sellRate?.value) * 100) / 100;
-
-  if (!data.rate_date || !(rate > 0)) {
-    throw new Error("Rate source response has no USD sell rate");
+  const parsed = parseCbeUsdSellRate(await response.text());
+  if (!parsed || !(parsed.rate > 0) || !parsed.rateDate) {
+    throw new Error("CBE rates page shape not recognized — no USD sell rate parsed");
   }
-
-  return { rate, rateDate: data.rate_date };
+  return parsed;
 }
 
 async function updateRate(isLive) {
@@ -94,6 +97,27 @@ export async function GET(req) {
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error("Automatic exchange rate update failed:", error);
+
+    try {
+      await connectToDatabase();
+      const autoSetting = await Settings.findOne({ key: AUTO_SETTING_KEY }).lean();
+      const history = autoSetting?.value?.history ?? [];
+      const entry = {
+        rateDate: null,
+        rate: null,
+        previousRate: null,
+        status: "error",
+        error: String(error?.message || error).slice(0, 200),
+        checkedAt: new Date(),
+      };
+      await Settings.findOneAndUpdate(
+        { key: AUTO_SETTING_KEY },
+        { value: { history: [...history, entry].slice(-HISTORY_LIMIT) } },
+        { upsert: true },
+      );
+    } catch (logError) {
+      console.error("Failed to record exchange-rate error:", logError);
+    }
 
     if (isLive) {
       try {
