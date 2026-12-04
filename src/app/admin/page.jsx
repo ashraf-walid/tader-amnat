@@ -960,20 +960,20 @@ export default function AdminPage() {
                         onClick={() => { setSelected(acc); setModal("details"); }}
                         style={gc ? { boxShadow: `inset -4px 0 0 ${gc.dot}` } : undefined}
                         className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
-                        <td className="px-4 py-3.5 text-xs text-slate-400 font-semibold text-center w-12">
+                        <td className="px-4 py-5 text-xs text-slate-400 font-semibold text-center w-12">
                           {idx + 1}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-5 max-w-[190px]">
                           <button
                             type="button"
                             onClick={() => { setSelected(acc); setModal("details"); }}
-                            className="bg-transparent border-none p-0 m-0 text-sm font-semibold text-slate-100 cursor-pointer hover:text-sky-400 transition-colors duration-150 text-right"
-                            title="عرض تفاصيل الحساب"
+                            className="bg-transparent border-none p-0 m-0 text-sm font-semibold text-slate-100 cursor-pointer hover:text-sky-400 transition-colors duration-150 text-right block w-full truncate"
+                            title={acc.username}
                           >
                             {acc.username}
                           </button>
                         </td>
-                        <td className="px-4 py-3.5 max-w-[230px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
+                        <td className="px-4 py-5 max-w-[230px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
                           {acc.linkedAccountName ? (
                             <span className="flex items-center gap-2 min-w-0">
                               {gc && (
@@ -983,7 +983,7 @@ export default function AdminPage() {
                                   title={`حساب شركة واحد مشترك بين ${groupCount} من مستخدمي المنصة`}
                                 />
                               )}
-                              <span className="block truncate text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
+                              <span className="block truncate min-w-0 flex-1 text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
                                 {acc.linkedAccountName}
                               </span>
                             </span>
@@ -991,7 +991,7 @@ export default function AdminPage() {
                             <span className="text-slate-600 text-xs">غير مرتبط</span>
                           )}
                         </td>
-                        <td className="px-3 py-3.5">
+                        <td className="px-3 py-5">
                           <div className="flex items-center justify-center gap-2">
                             {acc.isPwaInstalled ? (
                               <span className="text-green-500 text-base leading-none" title="مثبت على الجهاز (PWA)">
@@ -1014,12 +1014,12 @@ export default function AdminPage() {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-5">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-[3px] rounded-full text-[11.5px] font-bold text-[#f0b429] bg-[#f0b429]/10 border border-[#f0b429]/25 whitespace-nowrap">
                             {acc.calculationsCount || 0}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-5">
                           {acc.lastCalculation ? (
                             <span className="text-[12px] text-slate-300 whitespace-nowrap">
                               {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
@@ -1028,7 +1028,7 @@ export default function AdminPage() {
                             <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-5">
                           {acc.lastBalanceView ? (
                             <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
                               {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
@@ -1039,7 +1039,7 @@ export default function AdminPage() {
                             <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-4 py-5" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1.5">
                             {/* <Btn size="xs" variant="ghost" title="تجديد المحاولات" onClick={() => { setSelected(acc); setNewAttempts(""); setModal("attempts"); }}>
                               <Icon.Refresh />
