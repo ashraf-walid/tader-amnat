@@ -25,6 +25,23 @@ export async function PUT(request, { params }) {
     const body = await request.json();
     const { username, password, phone, officeName, role, attempts, accountCode } = body;
 
+    // Role-assignment guard: only the owner may grant the owner role,
+    // and accounts_manager may not grant the admin role either —
+    // otherwise the fenced role could escalate itself past its limits.
+    const requestedRole = role;
+    if (actor.role !== "owner" && requestedRole === "owner") {
+      return NextResponse.json(
+        { success: false, error: "لا يمكن منح دور المالك إلا من المالك نفسه" },
+        { status: 403 },
+      );
+    }
+    if (actor.role === "accounts_manager" && requestedRole === "admin") {
+      return NextResponse.json(
+        { success: false, error: "إدارة الحسابات لا يمكنها منح دور المدير" },
+        { status: 403 },
+      );
+    }
+
     // Validate MongoDB ObjectId
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
@@ -56,6 +73,15 @@ export async function PUT(request, { params }) {
     }
 
     const before = await User.findById(id).select("-password").lean();
+
+    // Target guard: a non-owner may never modify an owner's account
+    // (including its password), whatever their own role is.
+    if (before && actor.role !== "owner" && before.role === "owner") {
+      return NextResponse.json(
+        { success: false, error: "لا يمكن تعديل حساب مالك إلا من المالك نفسه" },
+        { status: 403 },
+      );
+    }
 
     // Build update object — only include fields that were sent
     const updateFields = {};

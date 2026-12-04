@@ -62,7 +62,7 @@ export async function GET(request, { params }) {
     }
     if (error instanceof ForbiddenError) {
       return NextResponse.json(
-        { success: false, error: "عرض صور الإيداعات متاح للمالك والمدير فقط" },
+        { success: false, error: "عرض صور الإيداعات متاح لإدارة الحسابات فقط" },
         { status: 403 },
       );
     }

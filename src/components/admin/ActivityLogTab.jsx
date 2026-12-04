@@ -65,6 +65,8 @@ function describe(log) {
       return `مسح كل البيانات المالية (${num(d.accounts)} حساب)`;
     case "data.deleteTransactions":
       return `مسح عمليات يوم ${d.date} (${num(d.transactions)} عملية على ${num(d.accounts)} عميل)`;
+    case "data.export":
+      return "صدّر نسخة كاملة من قاعدة البيانات";
     case "rate.update":
       return `غيّر سعر الصرف من ${d.from ?? "—"} إلى ${d.to}`;
     default:
@@ -72,7 +74,7 @@ function describe(log) {
   }
 }
 
-const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions"].includes(action);
+const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions", "data.export"].includes(action);
 
 function summarize(logs) {
   const byActor = new Map();

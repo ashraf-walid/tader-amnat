@@ -60,6 +60,30 @@ export async function POST(request) {
     }
 
     if (!user) {
+      // Last resort, only after both direct lookups failed: legacy
+      // accounts stored with a non-canonical username (e.g. فتحى with
+      // alef maksura) whose owner now types the canonical form (فتحي).
+      // Scan the (small) users collection comparing canonical forms;
+      // accept only an unambiguous single match, and heal the stored
+      // username to its canonical form when that form is still free.
+      const canonical = normalizeUsername(username);
+      if (canonical) {
+        const allUsers = await User.find({}).select("username").lean();
+        const matches = allUsers.filter((u) => normalizeUsername(u.username) === canonical);
+        if (matches.length === 1) {
+          user = await User.findById(matches[0]._id);
+          if (user && user.username !== canonical) {
+            const clash = await User.findOne({ username: canonical, _id: { $ne: user._id } });
+            if (!clash) {
+              await User.findByIdAndUpdate(user._id, { $set: { username: canonical } });
+              user.username = canonical;
+            }
+          }
+        }
+      }
+    }
+
+    if (!user) {
       return NextResponse.json(
         {
           success: false,

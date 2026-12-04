@@ -142,6 +142,23 @@ export async function POST(request) {
     const body = await request.json();
     const { username, password, phone, officeName, role, attempts, accountCode } = body;
 
+    // Role-assignment guard: only the owner may grant the owner role,
+    // and accounts_manager may not grant the admin role either —
+    // otherwise the fenced role could escalate itself past its limits.
+    const requestedRole = role || "client";
+    if (actor.role !== "owner" && requestedRole === "owner") {
+      return NextResponse.json(
+        { success: false, error: "لا يمكن منح دور المالك إلا من المالك نفسه" },
+        { status: 403 },
+      );
+    }
+    if (actor.role === "accounts_manager" && requestedRole === "admin") {
+      return NextResponse.json(
+        { success: false, error: "إدارة الحسابات لا يمكنها منح دور المدير" },
+        { status: 403 },
+      );
+    }
+
     // Validation
     if (!username || !password) {
       return NextResponse.json(

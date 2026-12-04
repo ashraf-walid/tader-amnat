@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { checkSubscription, enableNotificationsQuiet } from "@/lib/enableNotifications";
 
 const DISMISS_KEY = "amanat-notif-prompt-dismissed";
@@ -13,6 +14,7 @@ const DISMISS_KEY = "amanat-notif-prompt-dismissed";
  * clients, after dismissal, and when the browser cannot do push.
  */
 export default function NotificationPrompt() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [state, setState] = useState("idle"); // idle | working | denied | error
 
@@ -35,7 +37,11 @@ export default function NotificationPrompt() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Re-check on navigation: the root layout never remounts, and the
+    // first check usually runs on the login page itself (before the
+    // user is signed in) — without this, the prompt would only appear
+    // on the next full app launch instead of right after login.
+  }, [pathname]);
 
   if (!visible) return null;
 

@@ -93,7 +93,7 @@ export async function POST(request, { params }) {
     }
     if (error instanceof ForbiddenError) {
       return NextResponse.json(
-        { success: false, error: "مراجعة الإيداعات متاحة للمالك والمدير فقط" },
+        { success: false, error: "مراجعة الإيداعات متاحة لإدارة الحسابات فقط" },
         { status: 403 },
       );
     }

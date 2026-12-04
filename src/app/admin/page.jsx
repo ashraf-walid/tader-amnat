@@ -1591,10 +1591,10 @@ export default function AdminPage() {
 
       {/* ═══ Modals ═══ */}
       <Modal open={modal === "add"} onClose={() => setModal(null)} title="إضافة حساب جديد">
-        <AccountForm onSubmit={addAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner")} />
+        <AccountForm onSubmit={addAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner" && (userRole !== "accounts_manager" || r.value !== "admin"))} />
       </Modal>
       <Modal open={modal === "edit"} onClose={() => setModal(null)} title="تعديل الحساب">
-        {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner")} />}
+        {selected && <AccountForm initial={{ ...selected, password: "" }} onSubmit={editAccount} onCancel={() => setModal(null)} isSaving={isSaving} visibleRoles={userRole === "owner" ? ROLES : ROLES.filter(r => r.value !== "owner" && (userRole !== "accounts_manager" || r.value !== "admin"))} />}
       </Modal>
       <Modal open={modal === "details"} onClose={() => setModal(null)} title={selected?.role === "client" ? "تفاصيل العميل" : "تفاصيل الحساب"}>
         {selected && <AccountDetails account={selected} onEdit={() => setModal("edit")} onClose={() => setModal(null)} onImpersonate={userRole === "owner" && selected.role !== "owner" && selected.isActive !== false ? () => startImpersonation(selected) : null} />}
