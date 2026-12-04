@@ -12,6 +12,7 @@ import {
   NavBankIcon,
   PlusIcon,
 } from './Icons';
+import { DECLARATION_TEXT } from '@/lib/depositSubmission';
 
 // The deposit image is a temporary verification aid (kept at most one
 // week in MongoDB), so it is compressed on the client before upload to
@@ -351,8 +352,7 @@ export default function ClientDeposits() {
             className="mt-1 h-5 w-5 accent-emerald-500 shrink-0 cursor-pointer"
           />
           <span className="text-slate-300 text-sm leading-relaxed">
-            أقرّ بأنني قمت بتحويل هذا المبلغ إلى حساب الشركة، وأن بيانات هذا الإيداع صحيحة،
-            وأتحمّل مسؤولية أي خطأ في المبلغ أو الصورة المرفقة.
+            {DECLARATION_TEXT}
           </span>
         </label>
 

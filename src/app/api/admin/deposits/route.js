@@ -24,7 +24,7 @@ export async function GET(request) {
       .sort({ createdAt: status === "pending" ? 1 : -1 })
       .limit(100)
       .select(
-        "reference userId username accountCode linkedAccountName amount bank imageHash imageContentType imageSize imageExpiresAt status reviewedBy reviewedAt reviewNote createdAt updatedAt",
+        "reference userId username accountCode linkedAccountName amount bank imageHash imageContentType imageSize imageExpiresAt declarationText declarationVersion status reviewedBy reviewedAt reviewNote createdAt updatedAt",
       )
       .lean();
 
@@ -51,6 +51,8 @@ export async function GET(request) {
         reviewedBy: d.reviewedBy || "",
         reviewedAt: d.reviewedAt,
         reviewNote: d.reviewNote || "",
+        declarationText: d.declarationText || "",
+        declarationVersion: d.declarationVersion || 0,
         imageAvailable: new Date(d.imageExpiresAt).getTime() > now,
         imageExpiresAt: d.imageExpiresAt,
       })),

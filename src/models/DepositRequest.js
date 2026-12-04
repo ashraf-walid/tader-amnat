@@ -81,6 +81,23 @@ const DepositRequestSchema = new mongoose.Schema(
       type: Boolean,
       required: true,
     },
+    // Snapshot of the exact declaration wording the client accepted,
+    // stamped by the SERVER at submission time (text + version +
+    // SHA-256 of the text). The on-screen text alone is editable UI
+    // copy; this snapshot is what makes the acceptance provable from
+    // the record. Empty on requests submitted before this was added.
+    declarationText: {
+      type: String,
+      default: "",
+    },
+    declarationVersion: {
+      type: Number,
+      default: 0,
+    },
+    declarationTextHash: {
+      type: String,
+      default: "",
+    },
     status: {
       type: String,
       enum: ["pending", "confirmed", "rejected"],

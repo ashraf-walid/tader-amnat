@@ -12,6 +12,16 @@ import { depositBankOptions } from "./bankAccounts.js";
 // on DepositImage). The request record and the image hash stay forever.
 export const IMAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+// The declaration the client accepts inside the submission. This text
+// is the SINGLE source of truth: the client UI renders exactly this
+// string, and the server stamps a snapshot of it (text + version +
+// SHA-256 hash) into every DepositRequest at submission time — so what
+// the client accepted is provable from the record itself, even if the
+// wording is edited later. Any wording change MUST bump the version.
+export const DECLARATION_VERSION = 1;
+export const DECLARATION_TEXT =
+  "أقرّ بأنني قمت بتحويل هذا المبلغ إلى حساب الشركة، وأن بيانات هذا الإيداع صحيحة، وأتحمّل مسؤولية أي خطأ في المبلغ أو الصورة المرفقة.";
+
 // Screenshots from InstaPay / mobile banking apps. 5 MB is generous for
 // a compressed screenshot and keeps the shared database small.
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

@@ -196,6 +196,11 @@ export default function DepositsReview() {
                     ملاحظة المراجعة: <span className="text-white">{d.reviewNote}</span>
                   </p>
                 )}
+                {d.declarationText ? (
+                  <p className="text-slate-400 sm:col-span-2 text-[13px] leading-relaxed">
+                    إقرار العميل وقت الإرسال (موثّق في السجل): «{d.declarationText}»
+                  </p>
+                ) : null}
               </div>
 
               {d.imageAvailable ? (

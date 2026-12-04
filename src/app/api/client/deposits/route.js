@@ -7,6 +7,8 @@ import {
   formatDepositReference,
   imageExpiresAt,
   resolveDepositBanks,
+  DECLARATION_TEXT,
+  DECLARATION_VERSION,
 } from "@/lib/depositSubmission";
 import User from "@/models/User";
 import Settings from "@/models/Settings";
@@ -142,6 +144,9 @@ export async function POST(request) {
         imageSize: buffer.length,
         imageExpiresAt: expiresAt,
         declarationAccepted: true,
+        declarationText: DECLARATION_TEXT,
+        declarationVersion: DECLARATION_VERSION,
+        declarationTextHash: createHash("sha256").update(DECLARATION_TEXT, "utf8").digest("hex"),
         status: "pending",
       });
       await DepositImage.create({
