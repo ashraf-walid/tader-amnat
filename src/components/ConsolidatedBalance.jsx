@@ -97,6 +97,37 @@ export default function ConsolidatedBalance() {
 
   const { confirmed = [], pending = [], deductions = [] } = data;
 
+  // ─── Unified statement (ميزان) ─────────────────────────────────────
+  // Deposits and (future) deductions merge into ONE chronological
+  // ledger with a running balance, oldest first for the computation
+  // and newest first on screen — the shape of a bank statement.
+  const fmtMoney = (n) => Number(n || 0).toLocaleString('ar-EG');
+  const movements = [
+    ...confirmed.map((d) => ({
+      key: `dep-${d.reference}`,
+      kind: "deposit",
+      date: d.confirmedAt || d.submittedAt,
+      title: `إيداع بنكي — ${d.bank || ""}`,
+      sub: `مرجع ${d.reference} · قُدّم ${fmtDate(d.submittedAt)}`,
+      amount: Number(d.amount) || 0,
+    })),
+    ...deductions.map((d, i) => ({
+      key: `ded-${d.id || i}`,
+      kind: "deduction",
+      date: d.date || d.deductedAt || d.createdAt,
+      title: d.label || "فاتورة مخصومة",
+      sub: d.importer ? `المستورد: ${d.importer}` : "",
+      amount: -(Number(d.amount) || 0),
+    })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  const balances = movements.reduce(
+    (arr, m) => [...arr, (arr[arr.length - 1] || 0) + m.amount],
+    [],
+  );
+  const ledger = movements.map((m, i) => ({ ...m, balanceAfter: balances[i] }));
+  const displayLedger = [...ledger].reverse();
+
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -118,63 +149,67 @@ export default function ConsolidatedBalance() {
         </Link>
       </div>
 
-      {/* The consolidated balance */}
+      {/* Final balance + the equation behind it */}
       <div className="bg-linear-to-br from-emerald-600 to-emerald-800 rounded-3xl p-8 md:p-10 shadow-xl border border-emerald-500/30 flex flex-col items-center justify-center text-white">
-        <p className="text-emerald-100/80 font-medium">رصيدك المجمع من الإيداعات المؤكدة</p>
+        <p className="text-emerald-100/80 font-medium">الرصيد النهائي</p>
         <p className="text-5xl md:text-6xl font-black mt-3 ltr">
-          {Number(data.balance || 0).toLocaleString('ar-EG')}
+          {fmtMoney(data.balance)}
           <span className="text-2xl md:text-3xl font-bold mr-2">جنيه</span>
         </p>
-        <p className="text-emerald-100/70 text-sm mt-3">
-          إيداعات مؤكدة: {Number(data.confirmedTotal || 0).toLocaleString('ar-EG')} جنيه
-          {data.deductionsTotal
-            ? ` — فواتير مخصومة: ${Number(data.deductionsTotal).toLocaleString('ar-EG')} جنيه`
-            : ''}
+        <p className="text-emerald-100/80 text-sm mt-3 text-center">
+          إيداعات مؤكدة: <span className="font-bold text-white">{fmtMoney(data.confirmedTotal)} جنيه</span>
+          <span className="mx-2 text-emerald-200/60">−</span>
+          فواتير مخصومة: <span className="font-bold text-white">{fmtMoney(data.deductionsTotal)} جنيه</span>
         </p>
         {data.pendingTotal > 0 && (
           <p className="text-amber-200 text-sm mt-1">
-            قيد المراجعة (لم تُدرج بعد): {Number(data.pendingTotal).toLocaleString('ar-EG')} جنيه
+            قيد المراجعة (لم تُدرج بعد): {fmtMoney(data.pendingTotal)} جنيه
           </p>
         )}
       </div>
 
-      {/* Approved deposits */}
+      {/* The statement — every movement with its running balance */}
       <div className="space-y-4">
         <h2 className="text-white font-bold text-lg flex items-center gap-2">
           <NavBankIcon size={20} className="text-emerald-400" />
-          الإيداعات المؤكدة والمدرجة في حسابك
+          كشف الحركات
         </h2>
-        {confirmed.length === 0 ? (
+        {displayLedger.length === 0 ? (
           <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-8 text-center">
-            <p className="text-slate-400">لا توجد إيداعات مؤكدة بعد — ستظهر هنا فور تأكيد الحسابات لأول إيداع.</p>
+            <p className="text-slate-400">لا توجد حركات بعد — سيظهر هنا كل إيداع مؤكد وكل فاتورة مخصومة مع الرصيد بعد كل حركة.</p>
           </div>
         ) : (
-          confirmed.map((d) => (
-            <div
-              key={d.reference}
-              className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-3"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-white font-black tracking-wider ltr">{d.reference}</span>
-                  <span className="text-xs font-bold px-3 py-1 rounded-full border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
-                    تم التأكيد
+          <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl overflow-hidden">
+            <div className="hidden md:grid grid-cols-[1fr_auto_auto] gap-4 px-5 py-3 bg-slate-900/60 border-b border-slate-700/50 text-[12px] font-bold text-slate-400">
+              <span>البيان</span>
+              <span className="w-36 text-left">المبلغ</span>
+              <span className="w-36 text-left">الرصيد بعد الحركة</span>
+            </div>
+            <div className="divide-y divide-slate-700/40">
+              {displayLedger.map((m) => (
+                <div key={m.key} className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 px-5 py-4 items-center">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-slate-100 font-semibold text-sm truncate">{m.title}</p>
+                    <p className="text-slate-500 text-xs">{fmtDate(m.date)}{m.sub ? ` — ${m.sub}` : ""}</p>
+                  </div>
+                  <span className={`w-auto md:w-36 text-left font-black text-[15px] ${m.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                    {m.amount >= 0 ? "+" : "−"}{fmtMoney(Math.abs(m.amount))} جنيه
+                  </span>
+                  <span className="col-span-2 md:col-span-1 md:w-36 text-left text-slate-300 font-bold text-sm">
+                    <span className="md:hidden text-slate-500 font-medium">الرصيد: </span>
+                    {fmtMoney(m.balanceAfter)} جنيه
                   </span>
                 </div>
-                <p className="text-slate-400 text-sm">
-                  {d.bank} — أُدرج في {fmtDate(d.confirmedAt)}
-                </p>
-                <p className="text-slate-500 text-xs">تاريخ الإيداع: {fmtDate(d.submittedAt)}</p>
-              </div>
-              <span className="text-emerald-300 font-black text-xl">
-                +{Number(d.amount).toLocaleString('ar-EG')} جنيه
-              </span>
+              ))}
             </div>
-          ))
+            <p className="px-5 py-3 text-[12px] text-slate-500 border-t border-slate-700/50">
+              يبدأ الرصيد المجمع من صفر — تُدرج الإيداعات عند تأكيد الحسابات لوصولها، وتُخصم الفواتير عند تسجيل خصمها.
+            </p>
+          </div>
         )}
       </div>
 
-      {/* Pending deposits */}
+      {/* Pending deposits — not part of the balance yet */}
       {pending.length > 0 && (
         <div className="space-y-4">
           <h2 className="text-white font-bold text-lg">قيد المراجعة</h2>
@@ -190,33 +225,12 @@ export default function ConsolidatedBalance() {
                 </p>
               </div>
               <span className="text-amber-300 font-black text-xl">
-                {Number(d.amount).toLocaleString('ar-EG')} جنيه
+                {fmtMoney(d.amount)} جنيه
               </span>
             </div>
           ))}
         </div>
       )}
-
-      {/* Invoice deductions — added in a later step */}
-      <div className="space-y-4">
-        <h2 className="text-white font-bold text-lg">الفواتير المخصومة من الرصيد</h2>
-        {deductions.length === 0 ? (
-          <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-8 text-center">
-            <p className="text-slate-400">
-              لم تُخصم أي فواتير بعد — ستظهر هنا قيمة الفواتير المخصومة من رصيدك في نفس الصفحة.
-            </p>
-          </div>
-        ) : (
-          deductions.map((d) => (
-            <div key={d.id} className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5">
-              <p className="text-slate-300">{d.label}</p>
-              <p className="text-rose-300 font-bold">
-                -{Number(d.amount).toLocaleString('ar-EG')} جنيه
-              </p>
-            </div>
-          ))
-        )}
-      </div>
     </div>
   );
 }
