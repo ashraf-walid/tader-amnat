@@ -89,7 +89,7 @@ const NAV_ITEMS = [
   { href: '/Storagecalculator', label: 'أرضيات', icon: NavMonitorIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
   { href: '/admin/deposits', label: 'مراجعة الإيداعات', icon: NavBankIcon, exactMatch: true, roles: ['accounts_manager'] },
   { href: '/client/balance', label: 'رصيد الحساب', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'client'] },
-  { href: '/client/deposits', label: 'إيداعاتي', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
+  { href: '/client/deposits', label: 'أرسل إيداع', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
   { href: '/client/consolidated-balance', label: 'الرصيد المجمع', icon: NavChartIcon, exactMatch: true, roles: ['client'] },
   { href: '/employees', label: 'الموظفين المتاحين', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/bank-accounts', label: 'الحسابات البنكية', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
@@ -198,7 +198,7 @@ export default function AdminNav() {
       }
 
       localStorage.removeItem('pwa_reported');
-      
+
       // Clear the user cache
       queryClient.invalidateQueries({ queryKey: ['user'] });
 
@@ -385,8 +385,8 @@ export default function AdminNav() {
                       {notificationLoading
                         ? 'جاري التعديل...'
                         : isSubscribed
-                        ? 'إلغاء تفعيل الإشعارات'
-                        : 'تفعيل الإشعارات'}
+                          ? 'إلغاء تفعيل الإشعارات'
+                          : 'تفعيل الإشعارات'}
                     </button>
                     <div className="h-px bg-white/6 my-1" />
                   </>
@@ -530,8 +530,8 @@ export default function AdminNav() {
                 {notificationLoading
                   ? 'جاري التعديل...'
                   : isSubscribed
-                  ? 'إلغاء تفعيل الإشعارات'
-                  : 'تفعيل الإشعارات'}
+                    ? 'إلغاء تفعيل الإشعارات'
+                    : 'تفعيل الإشعارات'}
               </button>
 
               {/* ── زر تثبيت PWA (موبايل panel) ── */}
@@ -575,19 +575,20 @@ export default function AdminNav() {
 
       {/* ── نافذة إرشادات التثبيت على الآيفون iOS ── */}
       {showIOSModal && (
-        <div 
+        <div
           dir="rtl"
           className="fixed inset-0 flex items-center justify-center p-4 animate-fade-in"
           style={{ fontFamily: 'inherit', zIndex: 99999 }}
         >
           {/* Backdrop blur with fade anim */}
-          <div 
+          <div
             onClick={() => setShowIOSModal(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity duration-300"
           />
-          
+
           {/* Content container with bounce/scale-in effect */}
-          <style dangerouslySetInnerHTML={{__html: `
+          <style dangerouslySetInnerHTML={{
+            __html: `
             @keyframes pwaModalScale {
               from {
                 opacity: 0;
@@ -599,7 +600,7 @@ export default function AdminNav() {
               }
             }
           `}} />
-          <div 
+          <div
             className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 p-6 shadow-2xl backdrop-blur-xl transition-all"
             style={{
               animation: 'pwaModalScale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
@@ -609,7 +610,7 @@ export default function AdminNav() {
           >
             {/* Elegant Top Glow Line */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-violet-500 via-fuchsia-500 to-pink-500" />
-            
+
             {/* Header info */}
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -621,7 +622,7 @@ export default function AdminNav() {
                   اتبع هذه الخطوات البسيطة لإضافة التطبيق إلى الشاشة الرئيسية وتفعيل الإشعارات:
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowIOSModal(false)}
                 className="text-slate-400 hover:text-slate-200 bg-white/5 hover:bg-white/10 p-1.5 rounded-lg transition-colors border border-white/10 flex items-center justify-center"
               >
@@ -637,25 +638,25 @@ export default function AdminNav() {
                   ١
                 </div>
                 <div className="text-sm text-slate-200 leading-relaxed font-medium">
-                  اضغط على زر **المشاركة** 
+                  اضغط على زر **المشاركة**
                   <span className="inline-flex items-center justify-center p-1 bg-white/10 border border-white/15 rounded-md mx-1 text-slate-100 align-middle">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400">
                       <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
                       <polyline points="16 6 12 2 8 6" />
                       <line x1="12" y1="2" x2="12" y2="15" />
                     </svg>
-                  </span> 
+                  </span>
                   الموجود في أسفل متصفح Safari.
                 </div>
               </div>
-              
+
               {/* Step 2 */}
               <div className="flex items-start gap-3.5 bg-white/2 hover:bg-white/4 p-3.5 rounded-xl border border-white/5 transition-all">
                 <div className="w-8 h-8 rounded-full bg-violet-500/10 border border-violet-500/30 flex items-center justify-center text-violet-400 shrink-0 shadow-[0_0_12px_rgba(139,92,246,0.15)] font-bold text-sm">
                   ٢
                 </div>
                 <div className="text-sm text-slate-200 leading-relaxed font-medium font-sans">
-                  مرر خيارات القائمة لأسفل ثم اضغط على &quot;إضافة إلى الشاشة الرئيسية&quot; 
+                  مرر خيارات القائمة لأسفل ثم اضغط على &quot;إضافة إلى الشاشة الرئيسية&quot;
                   <span className="inline-flex items-center justify-center p-1 bg-white/10 border border-white/15 rounded-md mx-1 text-slate-100 align-middle">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-violet-400">
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -678,7 +679,7 @@ export default function AdminNav() {
             </div>
 
             {/* Footer action button */}
-            <button 
+            <button
               onClick={() => setShowIOSModal(false)}
               className="w-full flex items-center justify-center py-2.5 bg-linear-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-semibold rounded-xl text-sm border-none shadow-[0_8px_16px_rgba(99,102,241,0.25)] transition-all transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
             >

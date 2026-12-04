@@ -218,10 +218,10 @@ export default function ClientDeposits() {
           <div className="p-2 bg-emerald-900/30 text-emerald-400 rounded-xl">
             <NavBankIcon size={28} />
           </div>
-          إيداعاتي البنكية
+          أرسل الإيداع لإدارة الحسابات
         </h1>
         <p className="text-slate-400 font-medium mt-2">
-          قدّم إيداعًا جديدًا بالمبلغ والبنك وصورة الإيصال فقط — وستحصل فورًا على رقم مرجعي كإثبات استلام.
+          قدّم إيداعًا جديدًا بالمبلغ والبنك وصورة الإيصال — سيتم مراجعته من قبل الإدارة واثباته في حسابك.
         </p>
       </div>
 
