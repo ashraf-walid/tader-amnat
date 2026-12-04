@@ -847,27 +847,27 @@ export default function AdminPage() {
 
         {/* ─── Statistics Cards ─── */}
         {userRole !== "accounts_manager" && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
-          {[
-            { label: "عملاء مسجلون", value: stats.clients, color: "#60a5fa", icon: Icon.User, unit: "عميل" },
-            { label: "اعتمدوا على الحاسبة", value: stats.engagedClients, color: "#34d399", icon: Icon.Check, unit: "عميل" },
-            { label: "لم يستخدموها بعد", value: stats.unusedClients, color: "#f87171", icon: Icon.Hash, unit: "عميل" },
-            { label: "عمليات حساب الفواتير", value: stats.totalCalculations, color: "#f0b429", icon: Icon.Chart, unit: "عملية" },
-          ].map((s, i) => (
-            <div key={i} className="bg-slate-900 rounded-[10px] px-3.5 py-3 border border-white/[0.07] shadow-[0_2px_12px_rgba(0,0,0,0.2)]">
-              <div className="flex justify-between items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10.5px] text-slate-400 mb-1 font-medium leading-tight break-words">{s.label}</p>
-                  <p className="text-2xl font-extrabold m-0 leading-none" style={{ color: s.color }}>
-                    {s.value}
-                    {s.unit && <span className="text-[11px] font-semibold text-slate-500 mr-1">{s.unit}</span>}
-                  </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+            {[
+              { label: "عملاء مسجلون", value: stats.clients, color: "#60a5fa", icon: Icon.User, unit: "عميل" },
+              { label: "اعتمدوا على الحاسبة", value: stats.engagedClients, color: "#34d399", icon: Icon.Check, unit: "عميل" },
+              { label: "لم يستخدموها بعد", value: stats.unusedClients, color: "#f87171", icon: Icon.Hash, unit: "عميل" },
+              { label: "عمليات حساب الفواتير", value: stats.totalCalculations, color: "#f0b429", icon: Icon.Chart, unit: "عملية" },
+            ].map((s, i) => (
+              <div key={i} className="bg-slate-900 rounded-[10px] px-3.5 py-3 border border-white/[0.07] shadow-[0_2px_12px_rgba(0,0,0,0.2)]">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10.5px] text-slate-400 mb-1 font-medium leading-tight break-words">{s.label}</p>
+                    <p className="text-2xl font-extrabold m-0 leading-none" style={{ color: s.color }}>
+                      {s.value}
+                      {s.unit && <span className="text-[11px] font-semibold text-slate-500 mr-1">{s.unit}</span>}
+                    </p>
+                  </div>
+                  <div className="opacity-60 shrink-0 scale-[0.85]" style={{ color: s.color }}><s.icon /></div>
                 </div>
-                <div className="opacity-60 shrink-0 scale-[0.85]" style={{ color: s.color }}><s.icon /></div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
         )}
 
         {/* ─── Taps ─── */}
@@ -956,105 +956,105 @@ export default function AdminPage() {
                       const gc = groupColorForCode(acc.accountCode, groupSizes);
                       const groupCount = acc.accountCode ? groupSizes.get(String(acc.accountCode)) || 0 : 0;
                       return (
-                      <tr key={acc.id}
-                        onClick={() => { setSelected(acc); setModal("details"); }}
-                        style={gc ? { boxShadow: `inset -4px 0 0 ${gc.dot}` } : undefined}
-                        className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
-                        <td className="px-4 py-5 text-xs text-slate-400 font-semibold text-center w-12">
-                          {idx + 1}
-                        </td>
-                        <td className="px-4 py-5 max-w-[190px]">
-                          <button
-                            type="button"
-                            onClick={() => { setSelected(acc); setModal("details"); }}
-                            className="bg-transparent border-none p-0 m-0 text-sm font-semibold text-slate-100 cursor-pointer hover:text-sky-400 transition-colors duration-150 text-right block w-full truncate"
-                            title={acc.username}
-                          >
-                            {acc.username}
-                          </button>
-                        </td>
-                        <td className="px-4 py-5 max-w-[230px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
-                          {acc.linkedAccountName ? (
-                            <span className="flex items-center gap-2 min-w-0">
-                              {gc && (
-                                <span
-                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                  style={{ backgroundColor: gc.dot }}
-                                  title={`حساب شركة واحد مشترك بين ${groupCount} من مستخدمي المنصة`}
-                                />
+                        <tr key={acc.id}
+                          onClick={() => { setSelected(acc); setModal("details"); }}
+                          style={gc ? { boxShadow: `inset -4px 0 0 ${gc.dot}` } : undefined}
+                          className={`border-b border-white/5 transition-colors duration-150 hover:bg-blue-500/[0.06] cursor-pointer ${idx % 2 ? "bg-white/[0.015]" : ""}`}>
+                          <td className="px-4 py-5 text-xs text-slate-400 font-semibold text-center w-12">
+                            {idx + 1}
+                          </td>
+                          <td className="px-4 py-5 max-w-[150px]">
+                            <button
+                              type="button"
+                              onClick={() => { setSelected(acc); setModal("details"); }}
+                              className="bg-transparent border-none p-0 m-0 text-sm font-semibold text-slate-100 cursor-pointer hover:text-sky-400 transition-colors duration-150 text-right block w-full truncate"
+                              title={acc.username}
+                            >
+                              {acc.username}
+                            </button>
+                          </td>
+                          <td className="px-4 py-5 max-w-[180px]" style={gc ? { backgroundColor: gc.bg } : undefined}>
+                            {acc.linkedAccountName ? (
+                              <span className="flex items-center gap-2 min-w-0">
+                                {gc && (
+                                  <span
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: gc.dot }}
+                                    title={`حساب شركة واحد مشترك بين ${groupCount} من مستخدمي المنصة`}
+                                  />
+                                )}
+                                <span className="block truncate min-w-0 flex-1 text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
+                                  {acc.linkedAccountName}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-slate-600 text-xs">غير مرتبط</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-5">
+                            <div className="flex items-center justify-center gap-2">
+                              {acc.isPwaInstalled ? (
+                                <span className="text-green-500 text-base leading-none" title="مثبت على الجهاز (PWA)">
+                                  📱
+                                </span>
+                              ) : (
+                                <span className="text-slate-600 text-xs font-mono" title="لم يتم التثبيت بعد">
+                                  --
+                                </span>
                               )}
-                              <span className="block truncate min-w-0 flex-1 text-[12.5px] font-semibold text-slate-200" title={acc.linkedAccountName}>
-                                {acc.linkedAccountName}
-                              </span>
+                              <span className="text-white/10 select-none">|</span>
+                              {acc.hasNotifications ? (
+                                <span className="text-blue-400 text-base leading-none" title="مفعل الإشعارات">
+                                  🔔
+                                </span>
+                              ) : (
+                                <span className="text-slate-600 text-base leading-none" title="غير مفعل الإشعارات">
+                                  🔕
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-5">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-[3px] rounded-full text-[11.5px] font-bold text-[#f0b429] bg-[#f0b429]/10 border border-[#f0b429]/25 whitespace-nowrap">
+                              {acc.calculationsCount || 0}
                             </span>
-                          ) : (
-                            <span className="text-slate-600 text-xs">غير مرتبط</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-5">
-                          <div className="flex items-center justify-center gap-2">
-                            {acc.isPwaInstalled ? (
-                              <span className="text-green-500 text-base leading-none" title="مثبت على الجهاز (PWA)">
-                                📱
+                          </td>
+                          <td className="px-4 py-5">
+                            {acc.lastCalculation ? (
+                              <span className="text-[12px] text-slate-300 whitespace-nowrap">
+                                {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
                               </span>
                             ) : (
-                              <span className="text-slate-600 text-xs font-mono" title="لم يتم التثبيت بعد">
-                                --
-                              </span>
+                              <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                             )}
-                            <span className="text-white/10 select-none">|</span>
-                            {acc.hasNotifications ? (
-                              <span className="text-blue-400 text-base leading-none" title="مفعل الإشعارات">
-                                🔔
+                          </td>
+                          <td className="px-4 py-5">
+                            {acc.lastBalanceView ? (
+                              <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
+                                {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
                               </span>
+                            ) : !acc.accountCode ? (
+                              <span className="text-[11px] text-slate-500 font-mono tracking-wider" title="العميل غير مربوط بكود">no code</span>
                             ) : (
-                              <span className="text-slate-600 text-base leading-none" title="غير مفعل الإشعارات">
-                                🔕
-                              </span>
+                              <span className="text-[11.5px] text-slate-500 font-mono">--</span>
                             )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-[3px] rounded-full text-[11.5px] font-bold text-[#f0b429] bg-[#f0b429]/10 border border-[#f0b429]/25 whitespace-nowrap">
-                            {acc.calculationsCount || 0}
-                          </span>
-                        </td>
-                        <td className="px-4 py-5">
-                          {acc.lastCalculation ? (
-                            <span className="text-[12px] text-slate-300 whitespace-nowrap">
-                              {new Date(acc.lastCalculation).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
-                            </span>
-                          ) : (
-                            <span className="text-[11.5px] text-slate-500 font-mono">--</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-5">
-                          {acc.lastBalanceView ? (
-                            <span className="text-[12px] text-slate-300 whitespace-nowrap" title={formatDateTime(acc.lastBalanceView)}>
-                              {new Date(acc.lastBalanceView).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" })}
-                            </span>
-                          ) : !acc.accountCode ? (
-                            <span className="text-[11px] text-slate-500 font-mono tracking-wider" title="العميل غير مربوط بكود">no code</span>
-                          ) : (
-                            <span className="text-[11.5px] text-slate-500 font-mono">--</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-5" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex gap-1.5">
-                            {/* <Btn size="xs" variant="ghost" title="تجديد المحاولات" onClick={() => { setSelected(acc); setNewAttempts(""); setModal("attempts"); }}>
+                          </td>
+                          <td className="px-4 py-5" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex gap-1.5">
+                              {/* <Btn size="xs" variant="ghost" title="تجديد المحاولات" onClick={() => { setSelected(acc); setNewAttempts(""); setModal("attempts"); }}>
                               <Icon.Refresh />
                             </Btn> */}
-                            <Btn size="xs" variant="ghost" title="تعديل" onClick={() => { setSelected(acc); setModal("edit"); }}>
-                              <Icon.Edit />
-                            </Btn>
-                            {userRole === "owner" && acc.role !== "owner" && (
-                              <Btn size="xs" variant="danger" title="حذف" onClick={() => { setSelected(acc); setDeleteConfirm(""); setModal("delete"); }}>
-                                <Icon.Trash />
+                              <Btn size="xs" variant="ghost" title="تعديل" onClick={() => { setSelected(acc); setModal("edit"); }}>
+                                <Icon.Edit />
                               </Btn>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                              {userRole === "owner" && acc.role !== "owner" && (
+                                <Btn size="xs" variant="danger" title="حذف" onClick={() => { setSelected(acc); setDeleteConfirm(""); setModal("delete"); }}>
+                                  <Icon.Trash />
+                                </Btn>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>
@@ -1280,11 +1280,10 @@ export default function AdminPage() {
             <div className="flex items-center gap-2 p-1.5 bg-slate-900 border border-white/[0.08] rounded-xl overflow-x-auto">
               <button
                 onClick={() => setDataSubTab("backups")}
-                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${
-                  dataSubTab === "backups"
-                    ? "bg-sky-500 text-white shadow-[0_2px_8px_rgba(14,165,233,0.3)]"
-                    : "bg-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5"
-                }`}
+                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${dataSubTab === "backups"
+                  ? "bg-sky-500 text-white shadow-[0_2px_8px_rgba(14,165,233,0.3)]"
+                  : "bg-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                  }`}
               >
                 <span>📂</span>
                 <span>ملفات النسخ الاحتياطي</span>
@@ -1292,11 +1291,10 @@ export default function AdminPage() {
 
               <button
                 onClick={() => setDataSubTab("stats")}
-                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${
-                  dataSubTab === "stats"
-                    ? "bg-sky-500 text-white shadow-[0_2px_8px_rgba(14,165,233,0.3)]"
-                    : "bg-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5"
-                }`}
+                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${dataSubTab === "stats"
+                  ? "bg-sky-500 text-white shadow-[0_2px_8px_rgba(14,165,233,0.3)]"
+                  : "bg-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                  }`}
               >
                 <span>📊</span>
                 <span>سجلات النشاط والأرصدة</span>
@@ -1304,11 +1302,10 @@ export default function AdminPage() {
 
               <button
                 onClick={() => setDataSubTab("danger")}
-                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${
-                  dataSubTab === "danger"
-                    ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                    : "bg-transparent text-slate-400 hover:text-red-300 hover:bg-red-500/10"
-                }`}
+                className={`flex-1 shrink-0 px-4 py-2 text-xs font-semibold rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-2 ${dataSubTab === "danger"
+                  ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                  : "bg-transparent text-slate-400 hover:text-red-300 hover:bg-red-500/10"
+                  }`}
               >
                 <span>⚠️</span>
                 <span>العمليات الحساسة</span>
@@ -1340,17 +1337,15 @@ export default function AdminPage() {
                     <div className="flex items-center p-1 bg-slate-950 border border-white/10 rounded-lg">
                       <button
                         onClick={() => setStatsMode("single")}
-                        className={`px-3 py-1 text-xs rounded-md font-medium border-none cursor-pointer transition-all ${
-                          statsMode === "single" ? "bg-sky-500 text-white" : "bg-transparent text-slate-400 hover:text-slate-200"
-                        }`}
+                        className={`px-3 py-1 text-xs rounded-md font-medium border-none cursor-pointer transition-all ${statsMode === "single" ? "bg-sky-500 text-white" : "bg-transparent text-slate-400 hover:text-slate-200"
+                          }`}
                       >
                         حساب محدد
                       </button>
                       <button
                         onClick={() => setStatsMode("bulk")}
-                        className={`px-3 py-1 text-xs rounded-md font-medium border-none cursor-pointer transition-all ${
-                          statsMode === "bulk" ? "bg-red-500 text-white" : "bg-transparent text-slate-400 hover:text-slate-200"
-                        }`}
+                        className={`px-3 py-1 text-xs rounded-md font-medium border-none cursor-pointer transition-all ${statsMode === "bulk" ? "bg-red-500 text-white" : "bg-transparent text-slate-400 hover:text-slate-200"
+                          }`}
                       >
                         كافة الحسابات
                       </button>
@@ -1515,13 +1510,12 @@ export default function AdminPage() {
                             value={ledgerClientCode}
                             onChange={(e) => { setLedgerClientCode(e.target.value); setLedgerAccountName(null); }}
                             placeholder="كود الحساب (مثال: 101)"
-                            className={`w-44 bg-slate-950 rounded-lg text-slate-100 text-xs py-2 px-3 outline-none border transition-colors ${
-                              hasCode && ledgerAccountName === ""
-                                ? "border-red-500/50 focus:border-red-400"
-                                : accountFound
+                            className={`w-44 bg-slate-950 rounded-lg text-slate-100 text-xs py-2 px-3 outline-none border transition-colors ${hasCode && ledgerAccountName === ""
+                              ? "border-red-500/50 focus:border-red-400"
+                              : accountFound
                                 ? "border-emerald-500/40 focus:border-emerald-400"
                                 : "border-white/10 focus:border-amber-400/50"
-                            }`}
+                              }`}
                           />
                           {hasCode && ledgerNameLoading && (
                             <span className="text-slate-400 text-xs flex items-center gap-1.5"><Spinner size={12} /> جاري البحث...</span>
@@ -1685,8 +1679,8 @@ export default function AdminPage() {
           statsClearAllModal === "calculationsCount"
             ? "تأكيد تصفير عدد الحساب للجميع"
             : statsClearAllModal === "lastCalculation"
-            ? "تأكيد مسح تاريخ آخر فاتورة للجميع"
-            : "تأكيد مسح تاريخ فتح صفحة الحساب للجميع"
+              ? "تأكيد مسح تاريخ آخر فاتورة للجميع"
+              : "تأكيد مسح تاريخ فتح صفحة الحساب للجميع"
         }
       >
         <div>
@@ -1697,8 +1691,8 @@ export default function AdminPage() {
                 {statsClearAllModal === "calculationsCount"
                   ? "تصفير عداد عمليات الحساب لجميع الحسابات"
                   : statsClearAllModal === "lastCalculation"
-                  ? "مسح سجلات فواتير جميع المستخدمين"
-                  : "مسح سجلات فتح كشف الرصيد لجميع المستخدمين"}
+                    ? "مسح سجلات فواتير جميع المستخدمين"
+                    : "مسح سجلات فتح كشف الرصيد لجميع المستخدمين"}
               </strong>
               .<br />
               <span className="text-[12.5px] text-slate-400">هذا الإجراء لا يمكن التراجع عنه.</span>
