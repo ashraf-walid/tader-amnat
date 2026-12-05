@@ -3,7 +3,7 @@ import { createHash } from "crypto";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import CalculationLog from "@/models/CalculationLog";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, isViewOnlyImpersonation } from "@/lib/auth";
 import { invalidateCache } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +51,16 @@ export async function POST(request) {
         { success: false, error: "المستخدم غير موجود" },
         { status: 404 },
       );
+    }
+
+    // View-only impersonation: never write a calculation record under
+    // the impersonated user's name — answer as if it were a duplicate.
+    if (isViewOnlyImpersonation(decoded)) {
+      return NextResponse.json({
+        success: true,
+        duplicate: true,
+        calculationsCount: user.calculationsCount || 0,
+      });
     }
 
     const existingInvoice = await CalculationLog.findOne({

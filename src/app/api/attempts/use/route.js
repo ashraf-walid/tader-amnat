@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import CalculationLog from "@/models/CalculationLog";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, isViewOnlyImpersonation } from "@/lib/auth";
 import { invalidateCache } from "@/lib/cache";
 
 
@@ -29,6 +29,18 @@ export async function POST(request) {
         { success: false, error: "المستخدم غير موجود" },
         { status: 404 },
       );
+    }
+
+    // View-only impersonation (any owner except ashraf): the calculator
+    // still works for viewing, but no attempt is consumed and nothing is
+    // logged under the impersonated user's name.
+    if (isViewOnlyImpersonation(decoded)) {
+      return NextResponse.json({
+        success: true,
+        remainingAttempts: user.attempts,
+        calculationsCount: user.calculationsCount,
+        message: `متبقي ${user.attempts} محاولة`,
+      });
     }
 
     // I will rerun the code if needed.

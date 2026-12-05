@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { diffTransactions, logActivity, logBalanceChange } from "@/lib/activityLog";
 import { invalidateCache } from "@/lib/cache";
 import { calculateNetBalance, sendBalanceNotification } from "@/lib/balanceNotification";
@@ -37,6 +37,7 @@ export async function GET(request, { params }) {
 export async function PATCH(request, { params }) {
   try {
     const actor = requireAdmin(request);
+    assertActionAllowedDuringImpersonation(actor);
 
     const { accountCode } = await params;
     const body = await request.json();

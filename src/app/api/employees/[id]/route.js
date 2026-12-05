@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import EmployeeAvailability from "@/models/EmployeeAvailability";
-import { requireAdmin, requireOwnerOrAdmin, requireUserManagers } from "@/lib/auth";
+import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 
 // ─── PUT: Update employee (admin only) ───────────────────────────────────────
 export async function PUT(req, { params }) {
   try {
-    await requireUserManagers(req);
+    const actor = await requireUserManagers(req);
+    assertActionAllowedDuringImpersonation(actor);
     await connectToDatabase();
 
     const { id } = await params;
@@ -73,7 +74,8 @@ export async function PUT(req, { params }) {
 // ─── DELETE: Remove employee (admin only) ────────────────────────────────────
 export async function DELETE(req, { params }) {
   try {
-    await requireOwnerOrAdmin(req);
+    const actor = await requireOwnerOrAdmin(req);
+    assertActionAllowedDuringImpersonation(actor);
     await connectToDatabase();
 
     const { id } = await params;

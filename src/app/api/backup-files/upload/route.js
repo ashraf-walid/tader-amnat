@@ -1,6 +1,6 @@
 import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
-import { requireOwnerOrAdmin } from "@/lib/auth";
+import { requireOwnerOrAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import FileBackup from "@/models/FileBackup";
 
@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request) {
   try {
     const actor = requireOwnerOrAdmin(request);
+    assertActionAllowedDuringImpersonation(actor);
     const { searchParams } = new URL(request.url);
     const rawFilename = searchParams.get("filename") || "accounting-backup.html";
     const dateRange = searchParams.get("dateRange") || "";

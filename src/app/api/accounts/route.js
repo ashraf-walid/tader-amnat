@@ -5,7 +5,7 @@ import PushSubscription from "@/models/PushSubscription";
 import CalculationLog from "@/models/CalculationLog";
 import cache, { CacheKeys, CacheTTL, invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
-import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertNotImpersonating } from "@/lib/auth";
+import { requireAdmin, requireOwnerOrAdmin, requireUserManagers, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { normalizeUsername, cleanPasswordForStorage } from "@/lib/credentialNormalize";
 import { resolveCompanyAccount } from "@/lib/accountLink";
 
@@ -137,7 +137,7 @@ export async function POST(request) {
   try {
     // 🔒 تحقق من صلاحيات المدير
     const actor = requireUserManagers(request);
-    assertNotImpersonating(actor);
+    assertActionAllowedDuringImpersonation(actor);
 
     const body = await request.json();
     const { username, password, phone, officeName, role, attempts, accountCode } = body;

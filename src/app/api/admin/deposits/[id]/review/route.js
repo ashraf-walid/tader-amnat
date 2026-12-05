@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAccountsManager, assertNotImpersonating, AuthError, ForbiddenError } from "@/lib/auth";
+import { requireAccountsManager, assertActionAllowedDuringImpersonation, AuthError, ForbiddenError } from "@/lib/auth";
 import { validateReviewInput } from "@/lib/depositReview";
 import {
   sendDepositApprovedNotification,
@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request, { params }) {
   try {
     const decoded = requireAccountsManager(request);
-    assertNotImpersonating(decoded);
+    assertActionAllowedDuringImpersonation(decoded);
     await connectToDatabase();
 
     const { id } = await params;

@@ -143,6 +143,33 @@ export function assertNotImpersonating(decoded) {
 }
 
 /**
+ * Ashraf's rule (2026-12-05): during impersonation the session is
+ * view-only for EVERYONE except the owner whose username is exactly
+ * "ashraf" — he alone may execute actions while impersonating. The
+ * impersonation token carries the impersonator's username in
+ * `impersonatedByUsername`; sessions issued before that claim existed
+ * have no such field and are therefore view-only (fail-safe).
+ */
+export function isAshrafImpersonation(decoded) {
+  return Boolean(
+    decoded && decoded.impersonatedBy && decoded.impersonatedByUsername === "ashraf"
+  );
+}
+
+export function isViewOnlyImpersonation(decoded) {
+  return Boolean(decoded && decoded.impersonatedBy) && !isAshrafImpersonation(decoded);
+}
+
+/** Throws when a view-only impersonation session attempts an action. */
+export function assertActionAllowedDuringImpersonation(decoded) {
+  if (isViewOnlyImpersonation(decoded)) {
+    throw new ForbiddenError(
+      "تنفيذ الإجراءات ممنوع أثناء المعاينة"
+    );
+  }
+}
+
+/**
  * Server Component Guard: verifies auth-token cookie and redirects to /login on failure.
  * Returns the decoded payload if valid.
  */

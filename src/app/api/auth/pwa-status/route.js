@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAuth, AuthError } from "@/lib/auth";
+import { requireAuth, AuthError, isViewOnlyImpersonation } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 
@@ -11,6 +11,10 @@ export async function POST(req) {
     const { isPwa } = await req.json();
 
     if (isPwa) {
+      // View-only impersonation must not stamp the impersonated user.
+      if (isViewOnlyImpersonation(decoded)) {
+        return NextResponse.json({ success: true, updated: false });
+      }
       await connectToDatabase();
       // Conditional update: only updates if isPwaInstalled is not already true.
       // This saves unnecessary database write operations.

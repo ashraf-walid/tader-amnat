@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAuth, AuthError } from "@/lib/auth";
+import { requireAuth, assertActionAllowedDuringImpersonation, AuthError, ForbiddenError } from "@/lib/auth";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/depositSubmission";
 import { COMPANY_OFFICIAL_NAME, depositsAllowed } from "@/lib/paperDeclaration";
 import User from "@/models/User";
@@ -111,6 +111,7 @@ export async function POST(request) {
   try {
     const { user, response } = await requireLinkedClient(request);
     if (response) return response;
+    assertActionAllowedDuringImpersonation(requireAuth(request));
 
     const form = await request.formData();
     const image = form.get("image");
@@ -201,6 +202,12 @@ export async function POST(request) {
       return NextResponse.json(
         { success: false, error: "هذه الصورة مسجلة من قبل — لا يمكن رفع نفس الصورة مرتين" },
         { status: 409 },
+      );
+    }
+    if (error instanceof ForbiddenError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: 403 },
       );
     }
     return NextResponse.json(

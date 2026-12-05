@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Settings from "@/models/Settings";
-import { requireAdmin, requireOwnerOrAdmin } from "@/lib/auth";
+import { requireAdmin, requireOwnerOrAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import cache, { CacheKeys, CacheTTL } from "@/lib/cache";
 import { saveExchangeRate } from "@/lib/exchangeRate";
 import { logActivity } from "@/lib/activityLog";
@@ -67,6 +67,7 @@ export async function PUT(req) {
   try {
     // Only admin/owner can change settings
     const actor = requireOwnerOrAdmin(req);
+    assertActionAllowedDuringImpersonation(actor);
 
     const body = await req.json();
     let { exchangeRate } = body;

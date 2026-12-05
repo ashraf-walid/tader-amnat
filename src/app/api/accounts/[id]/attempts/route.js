@@ -3,7 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import User from '@/models/User';
 import mongoose from 'mongoose';
 import { invalidateCache } from '@/lib/cache';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, assertActionAllowedDuringImpersonation } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 export async function PATCH(request, { params }) {
   try {
     const actor = requireAdmin(request);
+    assertActionAllowedDuringImpersonation(actor);
 
     const { id } = await params;
     const body = await request.json();

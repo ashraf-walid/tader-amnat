@@ -116,6 +116,7 @@ export async function POST(request) {
         role: target.role,
         accountCode: target.accountCode,
         impersonatedBy: String(owner.userId || owner.id || ""),
+        impersonatedByUsername: String(owner.username || ""),
         impersonatorName: owner.username || "",
       },
       JWT_SECRET,

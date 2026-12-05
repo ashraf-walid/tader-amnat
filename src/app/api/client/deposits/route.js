@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAuth, AuthError } from "@/lib/auth";
+import { requireAuth, assertActionAllowedDuringImpersonation, AuthError, ForbiddenError } from "@/lib/auth";
 import {
   validateDepositInput,
   formatDepositReference,
@@ -80,6 +80,7 @@ export async function POST(request) {
   try {
     const { user, response } = await requireLinkedClient(request);
     if (response) return response;
+    assertActionAllowedDuringImpersonation(requireAuth(request));
 
     // The paper-declaration gate (Ashraf's ruling, 2026-12-05): an
     // office may not submit deposits until its standing signed and
@@ -213,6 +214,12 @@ export async function POST(request) {
       return NextResponse.json(
         { success: false, error: "غير مصرح، يرجى تسجيل الدخول أولاً" },
         { status: 401 },
+      );
+    }
+    if (error instanceof ForbiddenError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: 403 },
       );
     }
     return NextResponse.json(

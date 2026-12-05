@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   requireAccountsManager,
-  assertNotImpersonating,
+  assertActionAllowedDuringImpersonation,
   AuthError,
   ForbiddenError,
 } from "@/lib/auth";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request, { params }) {
   try {
     const decoded = requireAccountsManager(request);
-    assertNotImpersonating(decoded);
+    assertActionAllowedDuringImpersonation(decoded);
     await connectToDatabase();
 
     const { id } = await params;

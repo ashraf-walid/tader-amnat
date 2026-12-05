@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
 import Settings from "@/models/Settings";
-import { requireAdmin, requireOwner } from "@/lib/auth";
+import { requireAdmin, requireOwner, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
 import { calculateNetBalance, sendBalanceNotification } from "@/lib/balanceNotification";
@@ -100,6 +100,7 @@ export async function DELETE(request) {
 export async function POST(request) {
   try {
     const actor = requireAdmin(request);
+    assertActionAllowedDuringImpersonation(actor);
 
     const body = await request.json();
     await connectToDatabase();

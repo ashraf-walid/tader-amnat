@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import PushSubscription from "@/models/PushSubscription";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, assertActionAllowedDuringImpersonation, ForbiddenError } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req) {
   try {
     const decoded = requireAuth(req);
+    assertActionAllowedDuringImpersonation(decoded);
     const subscription = await req.json();
 
     if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
@@ -37,6 +38,9 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, message: "تم حفظ الاشتراك بنجاح" });
   } catch (err) {
+    if (err instanceof ForbiddenError || err?.name === "ForbiddenError") {
+      return NextResponse.json({ success: false, error: err.message }, { status: 403 });
+    }
     console.error("POST /api/push/subscribe error:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
@@ -49,6 +53,7 @@ export async function POST(req) {
 export async function DELETE(req) {
   try {
     const decoded = requireAuth(req);
+    assertActionAllowedDuringImpersonation(decoded);
     const { endpoint } = await req.json();
 
     if (!endpoint) {
@@ -60,6 +65,9 @@ export async function DELETE(req) {
 
     return NextResponse.json({ success: true, message: "تم حذف الاشتراك بنجاح" });
   } catch (err) {
+    if (err instanceof ForbiddenError || err?.name === "ForbiddenError") {
+      return NextResponse.json({ success: false, error: err.message }, { status: 403 });
+    }
     console.error("DELETE /api/push/subscribe error:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
