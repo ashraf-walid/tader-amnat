@@ -16,6 +16,13 @@
 // name; while empty the template falls back to a write-in line.)
 export const COMPANY_OFFICIAL_NAME = "شركة دمياط لتداول الحاويات والبضائع";
 
+// TEMPORARY SUSPENSION (Ashraf, 2026-12-05): the paper-declaration
+// feature is switched off for now — deposits work without it and its
+// navigation entries are hidden. Flip this to true to restore the
+// whole feature (deposit gate, pages, review) exactly as it was;
+// no declaration data is ever touched by the switch.
+export const PAPER_DECLARATION_ENABLED = false;
+
 export const DECLARATION_STATUS = {
   NONE: "none",
   PENDING: "pending",

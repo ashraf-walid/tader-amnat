@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import ViewableImage from './ViewableImage';
+import { useUser } from '@/hooks/useUser';
 import { ar } from 'date-fns/locale';
 
 import {
@@ -31,6 +33,11 @@ function fmtDate(value) {
 }
 
 export default function DepositsReview() {
+  // Viewing is open to owner/admin/employee too (Ashraf, 2026-12-05),
+  // but approve/reject stays accounts-management only — the buttons
+  // render only for that role, and the review API enforces it anyway.
+  const { data: user } = useUser();
+  const canReview = user?.role === 'accounts_manager';
   const [tab, setTab] = useState('pending');
   const [deposits, setDeposits] = useState([]);
   const [counts, setCounts] = useState({ pending: 0, confirmed: 0, rejected: 0 });
@@ -204,8 +211,7 @@ export default function DepositsReview() {
               </div>
 
               {d.imageAvailable ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ViewableImage
                   src={`/api/admin/deposits/${d.id}/image`}
                   alt={`صورة إيصال ${d.reference}`}
                   className="max-h-80 w-auto mx-auto rounded-xl border border-slate-700"
@@ -216,7 +222,7 @@ export default function DepositsReview() {
                 </p>
               )}
 
-              {d.status === 'pending' && (
+              {d.status === 'pending' && canReview && (
                 <div className="space-y-3">
                   {rejectFor === d.id ? (
                     <div className="space-y-3">
@@ -262,6 +268,11 @@ export default function DepositsReview() {
                     </div>
                   )}
                 </div>
+              )}
+              {d.status === 'pending' && !canReview && (
+                <p className="text-slate-500 text-sm text-center">
+                  بانتظار مراجعة إدارة الحسابات — الاعتماد والرفض من اختصاصها فقط
+                </p>
               )}
             </div>
           );

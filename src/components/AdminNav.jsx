@@ -18,6 +18,7 @@ import {
 import { usePWAInstall } from '@/lib/usePWAInstall';
 import { enableNotifications, checkSubscription, disableNotifications } from '@/lib/enableNotifications';
 import { useUser } from '@/hooks/useUser';
+import { PAPER_DECLARATION_ENABLED } from '@/lib/paperDeclaration';
 import { useQueryClient } from '@tanstack/react-query';
 
 // ── Toast نجاح التثبيت ──────────────────────────────────────
@@ -87,11 +88,11 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'لوحة الإدارة', icon: NavSettingsIcon, exactMatch: true, roles: ['owner', 'admin', 'accounts_manager'] },
   { href: '/', label: 'الحسابات', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'accounts_manager'] },
   { href: '/Storagecalculator', label: 'أرضيات', icon: NavMonitorIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
-  { href: '/admin/deposits', label: 'مراجعة الإيداعات', icon: NavBankIcon, exactMatch: true, roles: ['accounts_manager'] },
+  { href: '/admin/deposits', label: 'الإيداعات المرفوعة', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'accounts_manager'] },
   { href: '/client/balance', label: 'رصيد الحساب', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'client'] },
   { href: '/client/deposits', label: 'أرسل إيداع', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
-  { href: '/client/declaration', label: 'الإقرار الورقي', icon: NavFileTextIcon, exactMatch: true, roles: ['client'] },
-  { href: '/admin/declarations', label: 'الإقرارات الورقية', icon: NavFileTextIcon, exactMatch: true, roles: ['accounts_manager'] },
+  { href: '/client/declaration', label: 'الإقرار الورقي', icon: NavFileTextIcon, exactMatch: true, roles: ['client'], declaration: true },
+  { href: '/admin/declarations', label: 'الإقرارات الورقية', icon: NavFileTextIcon, exactMatch: true, roles: ['accounts_manager'], declaration: true },
   { href: '/client/consolidated-balance', label: 'الرصيد المجمع', icon: NavChartIcon, exactMatch: true, roles: ['client'] },
   { href: '/employees', label: 'الموظفين المتاحين', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client'] },
   { href: '/bank-accounts', label: 'الحسابات البنكية', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'client', 'accounts_manager'] },
@@ -268,7 +269,7 @@ export default function AdminNav() {
 
           {/* ── روابط التنقل (ديسكتوب) ── */}
           <div className="hidden md:flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-hide">
-            {NAV_ITEMS.filter(item => item.roles.includes(user.role)).map(item => {
+            {NAV_ITEMS.filter(item => item.roles.includes(user.role) && (PAPER_DECLARATION_ENABLED || !item.declaration)).map(item => {
               const active = isActive(item);
               const IconComp = item.icon;
               return (
@@ -486,7 +487,7 @@ export default function AdminNav() {
               <p className="mx-2 mb-1.5 text-[10px] font-bold text-slate-600 uppercase tracking-[0.08em]">
                 التنقل
               </p>
-              {NAV_ITEMS.filter(item => item.roles.includes(user.role)).map(item => {
+              {NAV_ITEMS.filter(item => item.roles.includes(user.role) && (PAPER_DECLARATION_ENABLED || !item.declaration)).map(item => {
                 const active = isActive(item);
                 const IconComp = item.icon;
                 return (

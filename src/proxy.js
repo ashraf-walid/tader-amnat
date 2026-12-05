@@ -68,7 +68,18 @@ export async function proxy(req) {
     // Accounts management (إدارة الحسابات) opens admin pages like an
     // admin; the sensitive tabs inside stay owner-only in the page.
     if (matchesPath(pathname, ADMIN_ONLY_PAGES)) {
-      if (role !== "admin" && role !== "owner" && role !== "accounts_manager") {
+      // Exception (Ashraf, 2026-12-05): employees may open the deposits
+      // page to VIEW submitted deposits — approving/rejecting stays
+      // accounts-management only (enforced by the review API + page).
+      const employeeViewingDeposits =
+        role === "employee" &&
+        (pathname === "/admin/deposits" || pathname.startsWith("/admin/deposits/"));
+      if (
+        role !== "admin" &&
+        role !== "owner" &&
+        role !== "accounts_manager" &&
+        !employeeViewingDeposits
+      ) {
         const url = req.nextUrl.clone();
         url.pathname = "/Storagecalculator";
         return NextResponse.redirect(url);

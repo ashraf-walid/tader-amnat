@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAccountsManager, AuthError, ForbiddenError } from "@/lib/auth";
+import { requireAdmin, AuthError, ForbiddenError } from "@/lib/auth";
 import DepositRequest from "@/models/DepositRequest";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/admin/deposits?status=pending|confirmed|rejected|all
- * Accounting review queue — accounts management only (إدارة الحسابات).
+ * The submitted-deposits list — VIEWABLE by all internal staff
+ * (owner, admin, employee, accounts management) at Ashraf's ruling
+ * (2026-12-05). Viewing is read-only for everyone except accounts
+ * management: the approve/reject endpoint stays accounts-manager
+ * only, as always.
  * Pending first (oldest
  * first, so the longest-waiting deposit is reviewed first).
  */
 export async function GET(request) {
   try {
-    requireAccountsManager(request);
+    requireAdmin(request);
     await connectToDatabase();
 
     const { searchParams } = new URL(request.url);
@@ -67,7 +71,7 @@ export async function GET(request) {
     }
     if (error instanceof ForbiddenError) {
       return NextResponse.json(
-        { success: false, error: "مراجعة الإيداعات متاحة لإدارة الحسابات فقط" },
+        { success: false, error: "عرض الإيداعات متاح لطاقم الإدارة والموظفين فقط" },
         { status: 403 },
       );
     }

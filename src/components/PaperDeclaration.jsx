@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { format } from 'date-fns';
+import ViewableImage from './ViewableImage';
 import { ar } from 'date-fns/locale';
 
 import { InfoIcon, RefreshIcon, NavFileTextIcon } from './Icons';
@@ -178,8 +179,7 @@ export default function PaperDeclaration() {
       {d.hasImage && (
         <div className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 md:p-6 space-y-3">
           <h2 className="text-white font-bold text-lg">الصورة المرفوعة حاليًا</h2>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ViewableImage
             src="/api/client/declaration/image"
             alt="صورة الإقرار الورقي المرفوعة"
             className="rounded-xl border border-slate-700/60 max-h-[420px] w-auto mx-auto"

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { requireAccountsManager, AuthError, ForbiddenError } from "@/lib/auth";
+import { requireAdmin, AuthError, ForbiddenError } from "@/lib/auth";
 import DepositImage from "@/models/DepositImage";
 import DepositRequest from "@/models/DepositRequest";
 
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request, { params }) {
   try {
-    requireAccountsManager(request);
+    requireAdmin(request);
     await connectToDatabase();
 
     const { id } = await params;
@@ -62,7 +62,7 @@ export async function GET(request, { params }) {
     }
     if (error instanceof ForbiddenError) {
       return NextResponse.json(
-        { success: false, error: "عرض صور الإيداعات متاح لإدارة الحسابات فقط" },
+        { success: false, error: "عرض صور الإيداعات متاح لطاقم الإدارة والموظفين فقط" },
         { status: 403 },
       );
     }

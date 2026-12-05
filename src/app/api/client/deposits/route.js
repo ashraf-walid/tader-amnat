@@ -14,7 +14,7 @@ import User from "@/models/User";
 import Settings from "@/models/Settings";
 import DepositRequest from "@/models/DepositRequest";
 import PaperDeclaration from "@/models/PaperDeclaration";
-import { depositsAllowed } from "@/lib/paperDeclaration";
+import { depositsAllowed, PAPER_DECLARATION_ENABLED } from "@/lib/paperDeclaration";
 import DepositImage from "@/models/DepositImage";
 
 export const dynamic = "force-dynamic";
@@ -90,7 +90,7 @@ export async function POST(request) {
     })
       .select("status")
       .lean();
-    if (!depositsAllowed(paper)) {
+    if (PAPER_DECLARATION_ENABLED && !depositsAllowed(paper)) {
       return NextResponse.json(
         {
           success: false,

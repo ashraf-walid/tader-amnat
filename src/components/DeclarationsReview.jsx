@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import ViewableImage from './ViewableImage';
 import { ar } from 'date-fns/locale';
 
 import {
@@ -203,8 +204,7 @@ export default function DeclarationsReview() {
                 )}
               </div>
 
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ViewableImage
                 src={`/api/admin/declarations/${d.id}/image`}
                 alt={`إقرار ${d.linkedAccountName}`}
                 className="rounded-xl border border-slate-700/60 max-h-[460px] w-auto mx-auto"

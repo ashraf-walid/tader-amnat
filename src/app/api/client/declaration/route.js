@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { requireAuth, assertActionAllowedDuringImpersonation, AuthError, ForbiddenError } from "@/lib/auth";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/depositSubmission";
-import { COMPANY_OFFICIAL_NAME, depositsAllowed } from "@/lib/paperDeclaration";
+import { COMPANY_OFFICIAL_NAME, depositsAllowed, PAPER_DECLARATION_ENABLED } from "@/lib/paperDeclaration";
 import User from "@/models/User";
 import PaperDeclaration from "@/models/PaperDeclaration";
 import PaperDeclarationImage from "@/models/PaperDeclarationImage";
@@ -59,11 +59,11 @@ async function requireLinkedClient(request) {
 
 function declarationView(d) {
   if (!d) {
-    return { status: "none", depositsAllowed: false };
+    return { status: "none", depositsAllowed: !PAPER_DECLARATION_ENABLED };
   }
   return {
     status: d.status,
-    depositsAllowed: depositsAllowed(d),
+    depositsAllowed: !PAPER_DECLARATION_ENABLED || depositsAllowed(d),
     uploadedByUsername: d.uploadedByUsername,
     uploadedAt: d.createdAt,
     updatedAt: d.updatedAt,
