@@ -13,6 +13,8 @@ import {
 import User from "@/models/User";
 import Settings from "@/models/Settings";
 import DepositRequest from "@/models/DepositRequest";
+import PaperDeclaration from "@/models/PaperDeclaration";
+import { depositsAllowed } from "@/lib/paperDeclaration";
 import DepositImage from "@/models/DepositImage";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +80,25 @@ export async function POST(request) {
   try {
     const { user, response } = await requireLinkedClient(request);
     if (response) return response;
+
+    // The paper-declaration gate (Ashraf's ruling, 2026-12-05): an
+    // office may not submit deposits until its standing signed and
+    // stamped paper declaration is approved by accounts management.
+    const paper = await PaperDeclaration.findOne({
+      accountCode: user.accountCode,
+    })
+      .select("status")
+      .lean();
+    if (!depositsAllowed(paper)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "تقديم الإيداعات متوقف لحساب شركتكم حتى اعتماد الإقرار الورقي — اطبع القالب من صفحة «الإقرار الورقي» ووقّعه واختمه وارفعه من حسابك، وسيُفتح التقديم فور اعتماد إدارة الحسابات له",
+        },
+        { status: 403 },
+      );
+    }
 
     const form = await request.formData().catch(() => null);
     if (!form) {

@@ -61,6 +61,16 @@ export default function ClientDeposits() {
   const [bank, setBank] = useState('');
   const [banks, setBanks] = useState([]);
   const [file, setFile] = useState(null);
+  const [paperGate, setPaperGate] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/client/declaration')
+      .then((r) => r.json())
+      .then((result) => {
+        if (result.success) setPaperGate(result.declaration);
+      })
+      .catch(() => {});
+  }, []);
   const [preview, setPreview] = useState(null);
   const [declaration, setDeclaration] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -257,7 +267,26 @@ export default function ClientDeposits() {
         </div>
       )}
 
-      {/* Submission form */}
+      {/* Submission form — replaced by the gate notice until the
+          office's paper declaration is approved */}
+      {paperGate && !paperGate.depositsAllowed ? (
+        <div className="bg-amber-900/10 border border-amber-700/40 rounded-2xl p-6 space-y-3">
+          <h2 className="text-amber-300 font-bold text-lg">تقديم الإيداعات متوقف حتى اعتماد الإقرار الورقي</h2>
+          <p className="text-amber-200/80 text-sm leading-relaxed">
+            {paperGate.status === 'pending'
+              ? 'إقرار مكتبكم قيد مراجعة إدارة الحسابات الآن — سيُفتح تقديم الإيداعات فور اعتماده.'
+              : paperGate.status === 'rejected'
+                ? `تم رفض الإقرار المرفوع${paperGate.reviewNote ? ` — السبب: ${paperGate.reviewNote}` : ''} — يرجى إعادة الرفع بعد التصحيح.`
+                : 'لم يُرفع إقرار ورقي لحساب شركتكم بعد — اطبع القالب ووقّعه واختمه وارفعه من صفحة الإقرار الورقي.'}
+          </p>
+          <Link
+            href="/client/declaration"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-600 text-white rounded-xl hover:bg-amber-500 transition-colors font-medium text-sm no-underline cursor-pointer"
+          >
+            الذهاب إلى صفحة الإقرار الورقي
+          </Link>
+        </div>
+      ) : (
       <form
         onSubmit={submit}
         className="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-5 md:p-6 space-y-5"
@@ -370,6 +399,7 @@ export default function ClientDeposits() {
           {submitting ? 'جاري الإرسال...' : 'تقديم الإيداع'}
         </button>
       </form>
+      )}
 
       {/* Own submissions */}
       <div className="space-y-4">
