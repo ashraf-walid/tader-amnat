@@ -54,7 +54,6 @@ export default function DeclarationTemplate() {
             max-width: none !important;
             overflow: visible !important;
           }
-        }
           #declaration-sheet p { font-size: 15px !important; line-height: 1.85 !important; margin-bottom: 8px !important; }
           #declaration-sheet h1 { font-size: 23px !important; }
         }
