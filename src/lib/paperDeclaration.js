@@ -14,7 +14,7 @@
 // The company's official legal name, printed by the system at the top
 // of the declaration template. (To be filled with the exact registered
 // name; while empty the template falls back to a write-in line.)
-export const COMPANY_OFFICIAL_NAME = "";
+export const COMPANY_OFFICIAL_NAME = "شركة دمياط لتداول الحاويات والبضائع";
 
 export const DECLARATION_STATUS = {
   NONE: "none",
