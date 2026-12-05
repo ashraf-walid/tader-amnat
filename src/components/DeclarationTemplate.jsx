@@ -42,14 +42,30 @@ export default function DeclarationTemplate() {
 
   return (
     <div style={{ background: '#fff', color: '#111', minHeight: '100vh', padding: '24px 16px', fontFamily: 'serif' }} dir="rtl">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #declaration-sheet, #declaration-sheet * { visibility: visible !important; }
+          #declaration-sheet {
+            position: fixed !important;
+            inset: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: none !important;
+            overflow: visible !important;
+          }
+        }
+        @page { size: A4; margin: 14mm; }
+      `}</style>
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
         <button
           onClick={() => window.print()}
-          className="print:hidden"
           style={{ background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 22px', fontSize: 15, cursor: 'pointer', marginBottom: 20 }}
         >
           طباعة
         </button>
+      </div>
+      <div id="declaration-sheet" style={{ maxWidth: 760, margin: '0 auto' }}>
 
         {COMPANY_OFFICIAL_NAME && (
           <p style={{ textAlign: 'center', fontSize: 17, fontWeight: 700, margin: '0 0 4px' }}>{COMPANY_OFFICIAL_NAME}</p>
