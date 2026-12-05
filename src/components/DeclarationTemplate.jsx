@@ -34,7 +34,7 @@ export default function DeclarationTemplate() {
   });
 
   const line = (label, width = '55%') => (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 18 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 12 }}>
       <span style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>{label}</span>
       <span style={{ borderBottom: '1.5px dotted #444', width, height: 18 }} />
     </div>
@@ -47,7 +47,7 @@ export default function DeclarationTemplate() {
           body * { visibility: hidden !important; }
           #declaration-sheet, #declaration-sheet * { visibility: visible !important; }
           #declaration-sheet {
-            position: fixed !important;
+            position: absolute !important;
             inset: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
@@ -55,7 +55,10 @@ export default function DeclarationTemplate() {
             overflow: visible !important;
           }
         }
-        @page { size: A4; margin: 14mm; }
+          #declaration-sheet p { font-size: 15px !important; line-height: 1.85 !important; margin-bottom: 8px !important; }
+          #declaration-sheet h1 { font-size: 23px !important; }
+        }
+        @page { size: A4; margin: 12mm; }
       `}</style>
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
         <button
@@ -79,7 +82,7 @@ export default function DeclarationTemplate() {
           <p key={i} style={{ fontSize: 16.5, lineHeight: 2.05, textAlign: 'justify', margin: '0 0 14px' }}>{p}</p>
         ))}
 
-        <div style={{ marginTop: 30, fontSize: 16 }}>
+        <div style={{ marginTop: 20, fontSize: 16 }}>
           {line('اسم الموقّع')}
           {line('الصفة (صاحب المكتب / مفوّض بالتوقيع عنه)')}
           {line('الرقم القومي')}
@@ -87,12 +90,12 @@ export default function DeclarationTemplate() {
           {line('التاريخ', '30%')}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 46, fontSize: 16, fontWeight: 700 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 30, fontSize: 16, fontWeight: 700 }}>
           <span>توقيع المُقِرّ: ............................</span>
           <span>ختم المكتب: ............................</span>
         </div>
 
-        <p style={{ marginTop: 44, fontSize: 12.5, color: '#555', borderTop: '1px solid #ccc', paddingTop: 10 }}>
+        <p style={{ marginTop: 24, fontSize: 12.5, color: '#555', borderTop: '1px solid #ccc', paddingTop: 10 }}>
           وُقّع هذا الإقرار ليُرفع عبر حساب المكتب في النظام، ويُسلَّم أصله إلى الشركة. صورة هذا الإقرار محفوظة في سجل النظام ببصمتها الرقمية وتوقيت رفعها.
         </p>
       </div>
