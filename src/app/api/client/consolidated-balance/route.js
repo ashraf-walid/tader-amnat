@@ -4,6 +4,7 @@ import { requireAuth, AuthError } from "@/lib/auth";
 import User from "@/models/User";
 import DepositRequest from "@/models/DepositRequest";
 import InvoiceDeduction from "@/models/InvoiceDeduction";
+import OpeningBalance from "@/models/OpeningBalance";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,10 @@ export const dynamic = "force-dynamic";
  * from the Navis invoice export; see /api/admin/invoice-deductions).
  * Deposits are recorded per submitting login, while deductions belong
  * to the company account itself, so every login of the office sees
- * the same deducted invoices.
+ * the same deducted invoices. The statement opens with the account's
+ * opening balance (الرصيد الافتتاحي, set by the owner ashraf only)
+ * when one is set: final = opening + deposits − deductions. Accounts
+ * without one behave exactly as before (opening = 0).
  */
 export async function GET(request) {
   try {
@@ -45,7 +49,7 @@ export async function GET(request) {
       });
     }
 
-    const [confirmed, pending, invoiceDeductions] = await Promise.all([
+    const [confirmed, pending, invoiceDeductions, openingDoc] = await Promise.all([
       DepositRequest.find({ userId: user._id, status: "confirmed" })
         .sort({ reviewedAt: -1 })
         .select("reference amount bank reviewedAt createdAt")
@@ -58,7 +62,12 @@ export async function GET(request) {
         .sort({ invoiceDate: -1 })
         .select("invoiceNumber importer amount invoiceAmount fee invoiceDate")
         .lean(),
+      OpeningBalance.findOne({ accountCode: String(user.accountCode) })
+        .select("amount updatedAt")
+        .lean(),
     ]);
+
+    const openingBalance = openingDoc ? openingDoc.amount || 0 : 0;
 
     const confirmedTotal = confirmed.reduce((sum, d) => sum + (d.amount || 0), 0);
     const pendingTotal = pending.reduce((sum, d) => sum + (d.amount || 0), 0);
@@ -72,7 +81,10 @@ export async function GET(request) {
       hasAccountCode: true,
       accountCode: user.accountCode,
       linkedAccountName: user.linkedAccountName,
-      balance: confirmedTotal - deductionsTotal,
+      balance: openingBalance + confirmedTotal - deductionsTotal,
+      openingBalance,
+      hasOpeningBalance: Boolean(openingDoc),
+      openingSetAt: openingDoc ? openingDoc.updatedAt : null,
       confirmedTotal,
       deductionsTotal,
       pendingTotal,

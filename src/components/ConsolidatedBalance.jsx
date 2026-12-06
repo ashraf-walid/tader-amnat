@@ -128,12 +128,28 @@ export default function ConsolidatedBalance() {
     })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
 
+  // The running balance starts from the opening balance (الرصيد
+  // الافتتاحي) when the owner set one for this account — it is the
+  // anchor that ties this statement to the company's books. Without
+  // one, the statement starts from zero, exactly as before.
+  const openingAmount = Number(data.openingBalance) || 0;
   const balances = movements.reduce(
-    (arr, m) => [...arr, (arr[arr.length - 1] || 0) + m.amount],
+    (arr, m) => [...arr, (arr.length ? arr[arr.length - 1] : openingAmount) + m.amount],
     [],
   );
   const ledger = movements.map((m, i) => ({ ...m, balanceAfter: balances[i] }));
   const displayLedger = [...ledger].reverse();
+  if (data.hasOpeningBalance) {
+    displayLedger.push({
+      key: "opening",
+      kind: "opening",
+      date: data.openingSetAt || null,
+      title: "رصيد افتتاحي",
+      sub: "الرصيد عند بدء الكشف المجمع",
+      amount: openingAmount,
+      balanceAfter: openingAmount,
+    });
+  }
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-8 animate-in fade-in duration-500">
@@ -164,6 +180,12 @@ export default function ConsolidatedBalance() {
           <span className="text-2xl md:text-3xl font-bold mr-2">جنيه</span>
         </p>
         <p className="text-emerald-100/80 text-sm mt-3 text-center">
+          {data.hasOpeningBalance && (
+            <>
+              رصيد افتتاحي: <span className="font-bold text-white">{fmtMoney(data.openingBalance)} جنيه</span>
+              <span className="mx-2 text-emerald-200/60">+</span>
+            </>
+          )}
           إيداعات مؤكدة: <span className="font-bold text-white">{fmtMoney(data.confirmedTotal)} جنيه</span>
           <span className="mx-2 text-emerald-200/60">−</span>
           فواتير مخصومة: <span className="font-bold text-white">{fmtMoney(data.deductionsTotal)} جنيه</span>
@@ -210,7 +232,9 @@ export default function ConsolidatedBalance() {
               ))}
             </div>
             <p className="px-5 py-3 text-[12px] text-slate-500 border-t border-slate-700/50">
-              يبدأ الرصيد المجمع من صفر — تُدرج الإيداعات عند تأكيد الحسابات لوصولها، وتُخصم الفواتير عند تسجيل خصمها.
+              {data.hasOpeningBalance
+                ? "يبدأ الكشف بالرصيد الافتتاحي المحدد من الإدارة — تُدرج الإيداعات عند تأكيد الحسابات لوصولها، وتُخصم الفواتير عند تسجيل خصمها."
+                : "يبدأ الرصيد المجمع من صفر — تُدرج الإيداعات عند تأكيد الحسابات لوصولها، وتُخصم الفواتير عند تسجيل خصمها."}
             </p>
           </div>
         )}

@@ -69,6 +69,8 @@ function describe(log) {
       return "صدّر نسخة كاملة من قاعدة البيانات";
     case "invoice_deductions.apply":
       return `خصم ${num(d.count)} فاتورة Navis بإجمالي ${num(d.total)} جنيه${d.fileName ? ` من ملف ${d.fileName}` : ""}`;
+    case "opening_balance.set":
+      return `حدّد الرصيد الافتتاحي لحساب ${name} بقيمة ${num(d.to)} جنيه${d.from !== null && d.from !== undefined ? ` (كان ${num(d.from)})` : ""}`;
     case "rate.update":
       return `غيّر سعر الصرف من ${d.from ?? "—"} إلى ${d.to}`;
     default:
@@ -76,7 +78,7 @@ function describe(log) {
   }
 }
 
-const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions", "data.export", "invoice_deductions.apply"].includes(action);
+const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions", "data.export", "invoice_deductions.apply", "opening_balance.set"].includes(action);
 
 function summarize(logs) {
   const byActor = new Map();

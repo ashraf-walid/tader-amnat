@@ -17,6 +17,7 @@ import { RefreshIcon, NavFileTextIcon } from './Icons';
 
 const STATUS = {
   matched: { label: 'تمت المطابقة', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+  suggested: { label: 'اقتراح تلقائي — راجعه قبل التأكيد', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
   unmatched: { label: 'غير مطابقة — اختر الحساب', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
   ambiguous: { label: 'أكثر من حساب بنفس الاسم — اختر', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
   duplicate: { label: 'مخصومة من قبل — لن تُخصم', cls: 'bg-slate-500/15 text-slate-300 border-slate-500/30' },
@@ -121,7 +122,7 @@ export default function InvoiceDeductionsUpload() {
         (result.rows || []).map((r) => ({
           ...r,
           chosenAccountCode: r.account?.accountCode || '',
-          included: r.status === 'matched',
+          included: r.status === 'matched' || r.status === 'suggested',
         })),
       );
     } catch {
