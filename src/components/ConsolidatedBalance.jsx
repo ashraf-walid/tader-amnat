@@ -111,13 +111,17 @@ export default function ConsolidatedBalance() {
       sub: `مرجع ${d.reference} · قُدّم ${fmtDate(d.submittedAt)}`,
       amount: Number(d.amount) || 0,
     })),
+    // Ashraf's emphasis ruling (2026-12-06): on a deducted invoice the
+    // eye goes to the DEDUCTION AMOUNT (the amount column) and the
+    // CLIENT/IMPORTER NAME (the row title) — the invoice number, date
+    // and fee breakdown are secondary and live in the small sub line.
     ...deductions.map((d, i) => ({
       key: `ded-${d.id || i}`,
       kind: "deduction",
       date: d.date || d.deductedAt || d.createdAt,
-      title: d.label || "فاتورة مخصومة",
+      title: d.importer || d.label || "فاتورة مخصومة",
       sub: [
-        d.importer ? `المستورد: ${d.importer}` : "",
+        d.label || "",
         d.fee
           ? `مبلغ الفاتورة ${fmtMoney(d.invoiceAmount)} + ${Number(d.fee).toLocaleString('ar-EG')} رسوم`
           : "",
@@ -215,21 +219,31 @@ export default function ConsolidatedBalance() {
               <span className="w-36 text-left">الرصيد بعد الحركة</span>
             </div>
             <div className="divide-y divide-slate-700/40">
-              {displayLedger.map((m) => (
-                <div key={m.key} className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 px-5 py-4 items-center">
+              {displayLedger.map((m) => {
+                // The opening-balance row is deliberately quieter than
+                // the real movements (Ashraf, 2026-12-06): smaller
+                // type, muted colours — it is an anchor, not a حركة.
+                const quiet = m.kind === "opening";
+                return (
+                <div key={m.key} className={`grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 px-5 items-center ${quiet ? "py-3" : "py-4"}`}>
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-slate-100 font-semibold text-sm truncate">{m.title}</p>
-                    <p className="text-slate-500 text-xs">{fmtDate(m.date)}{m.sub ? ` — ${m.sub}` : ""}</p>
+                    <p className={`truncate ${quiet ? "text-slate-400 font-medium text-xs" : "text-slate-100 font-semibold text-sm"}`}>{m.title}</p>
+                    <p className={quiet ? "text-slate-600 text-[11px]" : "text-slate-500 text-xs"}>{fmtDate(m.date)}{m.sub ? ` — ${m.sub}` : ""}</p>
                   </div>
-                  <span className={`w-auto md:w-36 text-left font-black text-[15px] ${m.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                  <span className={quiet
+                    ? "w-auto md:w-36 text-left font-bold text-xs text-slate-400"
+                    : `w-auto md:w-36 text-left font-black text-[15px] ${m.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
                     {m.amount >= 0 ? "+" : "−"}{fmtMoney(Math.abs(m.amount))} جنيه
                   </span>
-                  <span className="col-span-2 md:col-span-1 md:w-36 text-left text-slate-300 font-bold text-sm">
+                  <span className={quiet
+                    ? "col-span-2 md:col-span-1 md:w-36 text-left text-slate-500 font-medium text-xs"
+                    : "col-span-2 md:col-span-1 md:w-36 text-left text-slate-300 font-bold text-sm"}>
                     <span className="md:hidden text-slate-500 font-medium">الرصيد: </span>
                     {fmtMoney(m.balanceAfter)} جنيه
                   </span>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <p className="px-5 py-3 text-[12px] text-slate-500 border-t border-slate-700/50">
               {data.hasOpeningBalance

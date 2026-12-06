@@ -22,14 +22,17 @@ export function roundMoney(n) {
 }
 
 /**
- * Converts a trial-balance closing balance ({ debit, credit }) to the
- * consolidated page's signed convention: credit − debit. (A client
- * whose closing balance is debit 11.62 owes 11.62 → −11.62.)
+ * Converts a trial-balance closing balance ({ debit, credit }) to a
+ * signed number using the SAME convention as the client's own
+ * كشف الحساب page (ClientBalance): debit − credit, where a positive
+ * result is the client's funds with the company («ليك»). Ashraf
+ * confirmed this reading on 2026-12-06: Zain's closing debit of
+ * 11.62 is +11.62 — his remaining balance — not −11.62.
  */
 export function trialSignedBalance(closingBalance) {
   const debit = Number(closingBalance?.debit) || 0;
   const credit = Number(closingBalance?.credit) || 0;
-  return roundMoney(credit - debit);
+  return roundMoney(debit - credit);
 }
 
 /**
