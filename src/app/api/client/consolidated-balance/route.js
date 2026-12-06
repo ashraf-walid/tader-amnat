@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { requireAuth, AuthError } from "@/lib/auth";
 import User from "@/models/User";
 import DepositRequest from "@/models/DepositRequest";
+import InvoiceDeduction from "@/models/InvoiceDeduction";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,12 @@ export const dynamic = "force-dynamic";
  * GET /api/client/consolidated-balance
  * The client's "الرصيد المجمع": the balance built from accounting-
  * approved deposits — the amount appears here automatically, with its
- * date, the moment a deposit is approved. Invoice deductions will be
- * listed in the same page later (they are returned as an empty section
- * for now so the page shape does not change).
+ * date, the moment a deposit is approved — minus the Navis invoices
+ * the owner applied as deductions for this company account (uploaded
+ * from the Navis invoice export; see /api/admin/invoice-deductions).
+ * Deposits are recorded per submitting login, while deductions belong
+ * to the company account itself, so every login of the office sees
+ * the same deducted invoices.
  */
 export async function GET(request) {
   try {
@@ -41,7 +45,7 @@ export async function GET(request) {
       });
     }
 
-    const [confirmed, pending] = await Promise.all([
+    const [confirmed, pending, invoiceDeductions] = await Promise.all([
       DepositRequest.find({ userId: user._id, status: "confirmed" })
         .sort({ reviewedAt: -1 })
         .select("reference amount bank reviewedAt createdAt")
@@ -50,12 +54,18 @@ export async function GET(request) {
         .sort({ createdAt: -1 })
         .select("reference amount bank createdAt")
         .lean(),
+      InvoiceDeduction.find({ accountCode: String(user.accountCode) })
+        .sort({ invoiceDate: -1 })
+        .select("invoiceNumber importer amount invoiceAmount fee invoiceDate")
+        .lean(),
     ]);
 
     const confirmedTotal = confirmed.reduce((sum, d) => sum + (d.amount || 0), 0);
     const pendingTotal = pending.reduce((sum, d) => sum + (d.amount || 0), 0);
-    // Invoice deductions are added to this page in a later step.
-    const deductionsTotal = 0;
+    const deductionsTotal = invoiceDeductions.reduce(
+      (sum, d) => sum + (d.amount || 0),
+      0,
+    );
 
     return NextResponse.json({
       success: true,
@@ -79,7 +89,15 @@ export async function GET(request) {
         bank: d.bank || "",
         submittedAt: d.createdAt,
       })),
-      deductions: [],
+      deductions: invoiceDeductions.map((d) => ({
+        id: String(d._id),
+        label: `فاتورة ${d.invoiceNumber}`,
+        importer: d.importer || "",
+        amount: d.amount,
+        invoiceAmount: d.invoiceAmount,
+        fee: d.fee || 0,
+        date: d.invoiceDate,
+      })),
     });
   } catch (error) {
     console.error("GET /api/client/consolidated-balance error:", error);

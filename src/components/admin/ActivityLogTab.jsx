@@ -67,6 +67,8 @@ function describe(log) {
       return `مسح عمليات يوم ${d.date} (${num(d.transactions)} عملية على ${num(d.accounts)} عميل)`;
     case "data.export":
       return "صدّر نسخة كاملة من قاعدة البيانات";
+    case "invoice_deductions.apply":
+      return `خصم ${num(d.count)} فاتورة Navis بإجمالي ${num(d.total)} جنيه${d.fileName ? ` من ملف ${d.fileName}` : ""}`;
     case "rate.update":
       return `غيّر سعر الصرف من ${d.from ?? "—"} إلى ${d.to}`;
     default:
@@ -74,7 +76,7 @@ function describe(log) {
   }
 }
 
-const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions", "data.export"].includes(action);
+const isRisky = (action) => ["account.delete", "data.clear", "data.deleteTransactions", "data.export", "invoice_deductions.apply"].includes(action);
 
 function summarize(logs) {
   const byActor = new Map();

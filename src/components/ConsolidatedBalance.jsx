@@ -116,7 +116,14 @@ export default function ConsolidatedBalance() {
       kind: "deduction",
       date: d.date || d.deductedAt || d.createdAt,
       title: d.label || "فاتورة مخصومة",
-      sub: d.importer ? `المستورد: ${d.importer}` : "",
+      sub: [
+        d.importer ? `المستورد: ${d.importer}` : "",
+        d.fee
+          ? `مبلغ الفاتورة ${fmtMoney(d.invoiceAmount)} + ${Number(d.fee).toLocaleString('ar-EG')} رسوم`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       amount: -(Number(d.amount) || 0),
     })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));

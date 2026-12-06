@@ -13,6 +13,7 @@ import DepositImage from "@/models/DepositImage";
 import EmployeeAvailability from "@/models/EmployeeAvailability";
 import FileBackup from "@/models/FileBackup";
 import PushSubscription from "@/models/PushSubscription";
+import InvoiceDeduction from "@/models/InvoiceDeduction";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ const COLLECTIONS = [
   ["employeeavailabilities", EmployeeAvailability],
   ["filebackups", FileBackup],
   ["pushsubscriptions", PushSubscription],
+  ["invoicedeductions", InvoiceDeduction],
 ];
 
 // Binary payloads (deposit receipt images) travel as base64 markers so
