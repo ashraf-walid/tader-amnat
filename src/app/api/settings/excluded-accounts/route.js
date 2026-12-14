@@ -23,7 +23,7 @@ async function writeExcludedList(list) {
   await Settings.findOneAndUpdate(
     { key: EXCLUDED_ACCOUNTS_KEY },
     { value: list },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 }
 

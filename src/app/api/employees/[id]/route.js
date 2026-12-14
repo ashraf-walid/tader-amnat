@@ -39,7 +39,7 @@ export async function PUT(req, { params }) {
     const employee = await EmployeeAvailability.findByIdAndUpdate(
       id,
       { $set: update },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!employee) {

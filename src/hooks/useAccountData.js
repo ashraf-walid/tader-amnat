@@ -200,11 +200,18 @@ export function useAccountData() {
         dateRange: dateRange || "",
         accountsCount: String(accountsCount || 0),
       });
-      await fetch(`/api/backup-files/upload?${q.toString()}`, {
+      const res = await fetch(`/api/backup-files/upload?${q.toString()}`, {
         method: "POST",
         body: file,
       });
-      console.log("☁️ تم حفظ نسخة أصلية من الملف على Vercel Blob بنجاح");
+      // No message is shown to the uploader either way (Ashraf's
+      // ruling): on failure the server push-notifies ashraf alone.
+      // The console just stays honest about what happened.
+      if (res.ok) {
+        console.log("☁️ تم حفظ نسخة أصلية من الملف على Vercel Blob بنجاح");
+      } else {
+        console.warn("⚠️ Backup save failed with status", res.status);
+      }
     } catch (e) {
       console.warn("⚠️ Failed to backup raw file to Vercel Blob:", e);
     }

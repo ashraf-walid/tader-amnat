@@ -185,7 +185,7 @@ export async function POST(request) {
           updatedBy: actor.username,
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     ).lean();
 
     await logActivity(actor, "opening_balance.set", {

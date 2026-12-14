@@ -146,7 +146,7 @@ export async function POST(request) {
     const counter = await Settings.findOneAndUpdate(
       { key: "depositReferenceCounter" },
       { $inc: { value: 1 } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );
     const reference = formatDepositReference(counter?.value);
     const expiresAt = imageExpiresAt(new Date());

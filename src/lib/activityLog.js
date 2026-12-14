@@ -30,7 +30,7 @@ export async function logBalanceChange(actor, { additions = 0, deductions = 0, r
           "details.removed": removed,
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );
     return updated;
   } catch (error) {

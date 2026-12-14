@@ -33,7 +33,7 @@ export async function POST(req) {
           auth:   subscription.keys.auth,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     return NextResponse.json({ success: true, message: "تم حفظ الاشتراك بنجاح" });

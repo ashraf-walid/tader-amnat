@@ -242,7 +242,7 @@ export async function POST(request) {
       await Settings.findOneAndUpdate(
         { key: "dateRange" },
         { value: dateRange },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       );
     }
 
