@@ -1,90 +1,62 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, History } from "lucide-react";
+import React, { useState } from "react";
+import { X, History, Pencil } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { useUser } from "@/hooks/useUser";
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-function fmtMoney(n) {
-  return Number(n || 0).toLocaleString("ar-EG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-// ─── الرصيد الافتتاحي للرصيد المجمع — للمالك ashraf فقط ─────────────
-// يظهر فقط لحساب ashraf (والـ API نفسه بيرفض أي حد غيره). بيقرأ
-// القيمة الحالية والاقتراح المحسوب من السيرفر: الاقتراح هو الرقم
-// اللي يخلي «الرصيد المجمع» يطابق رصيد الميزان الحالي فورًا.
-function OpeningBalanceEditor({ account }) {
-  const accountCode = account?.accountCode ? String(account.accountCode) : "";
-  const [loading, setLoading] = useState(true);
-  const [current, setCurrent] = useState(null);
-  const [suggestion, setSuggestion] = useState(null);
-  const [value, setValue] = useState("");
+// سجل العمليات — with inline editing of manual transactions.
+// Editing (amount + type) is open with no time limit (Ashraf's final
+// ruling, 2026-12-15, after first considering an 8-hour window).
+// The original date is kept.
+export default function TransactionModal({
+  isOpen, selectedAccount, onClose, onEditTransaction }) {
+  // The page remounts this modal on every open (key), so state starts
+  // fresh from the account that was just clicked.
+  const [transactions, setTransactions] = useState(
+    () => selectedAccount?.transactions || [],
+  );
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editType, setEditType] = useState("addition");
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(
-          `/api/admin/opening-balance?accountCode=${encodeURIComponent(accountCode)}`,
-        );
-        const result = await res.json();
-        if (cancelled) return;
-        if (result.success) {
-          setCurrent(result.openingBalance);
-          setSuggestion(result.suggestion || null);
-          setValue(
-            result.openingBalance !== null && result.openingBalance !== undefined
-              ? String(result.openingBalance)
-              : result.suggestion
-                ? String(result.suggestion.suggestedOpening)
-                : "",
-          );
-        } else {
-          setError(result.error || "تعذر جلب الرصيد الافتتاحي");
-        }
-      } catch {
-        if (!cancelled) setError("حدث خطأ في الاتصال بالخادم");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [accountCode]);
+  if (!isOpen || !selectedAccount) return null;
 
-  const save = async () => {
-    const amount = Number(value);
-    if (value === "" || !Number.isFinite(amount)) {
-      setError("أدخل قيمة رقمية صحيحة للرصيد الافتتاحي");
+  const startEdit = (index, t) => {
+    setEditingIndex(index);
+    setEditAmount(String(t.amount ?? ""));
+    setEditType(t.type === "deduction" ? "deduction" : "addition");
+    setError(null);
+  };
+
+  const saveEdit = async () => {
+    const amount = Number(editAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("أدخل مبلغًا صحيحًا أكبر من صفر");
       return;
     }
     setSaving(true);
     setError(null);
-    setMsg(null);
     try {
-      const res = await fetch("/api/admin/opening-balance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accountCode, amount }),
+      const result = await onEditTransaction(selectedAccount, editingIndex, {
+        amount,
+        type: editType,
       });
-      const result = await res.json();
-      if (result.success) {
-        setCurrent(result.openingBalance);
-        setMsg("تم حفظ الرصيد الافتتاحي — هيظهر في «الرصيد المجمع» للعميل فورًا");
+      if (result?.success) {
+        setTransactions((prev) =>
+          prev.map((t, i) =>
+            i === editingIndex ? { ...t, amount, type: editType } : t,
+          ),
+        );
+        setEditingIndex(null);
       } else {
-        setError(result.error || "فشل في الحفظ");
+        setError(result?.error || "فشل حفظ التعديل");
       }
     } catch {
       setError("حدث خطأ في الاتصال بالخادم");
@@ -93,77 +65,10 @@ function OpeningBalanceEditor({ account }) {
     }
   };
 
-  return (
-    <div className="px-6 py-5 bg-slate-800/30 border-t border-slate-800">
-      <h4 className="text-sm font-bold text-white m-0">
-        الرصيد الافتتاحي — الرصيد المجمع
-        <span className="text-[11px] text-slate-500 font-medium"> (يظهر لك فقط)</span>
-      </h4>
-      {loading ? (
-        <p className="text-slate-400 text-sm mt-3 mb-0">جارٍ التحميل…</p>
-      ) : (
-        <>
-          <p className="text-xs text-slate-400 mt-2 mb-0">
-            الحالي:{" "}
-            <strong className="text-slate-200">
-              {current === null ? "غير محدد (الكشف يبدأ من صفر)" : `${fmtMoney(current)} جنيه`}
-            </strong>
-            {" · "}موجب = العميل له رصيد عند الشركة، سالب = العميل مديون.
-          </p>
-
-          {suggestion && (
-            <div className="mt-3 bg-blue-900/20 border border-blue-500/25 rounded-xl px-3.5 py-3">
-              <p className="text-xs text-blue-200 m-0 leading-relaxed">
-                المقترح للمطابقة مع الميزان الآن:{" "}
-                <strong className="text-white text-sm">{fmtMoney(suggestion.suggestedOpening)} جنيه</strong>
-                <br />
-                <span className="text-blue-300/80">
-                  رصيد الميزان الحالي {fmtMoney(suggestion.trialSigned)} − صافي حركات التطبيق
-                  (إيداعات {fmtMoney(suggestion.depositsTotal)} − فواتير {fmtMoney(suggestion.deductionsTotal)})
-                </span>
-              </p>
-              <button
-                onClick={() => setValue(String(suggestion.suggestedOpening))}
-                className="mt-2 px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-200 text-xs font-bold hover:bg-blue-500/30 transition-colors border border-blue-500/30 cursor-pointer"
-              >
-                استخدام المقترح
-              </button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 mt-3">
-            <input
-              type="number"
-              step="0.01"
-              dir="ltr"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="0.00"
-              className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white text-sm font-bold text-left focus:outline-none focus:border-blue-500"
-            />
-            <button
-              onClick={save}
-              disabled={saving}
-              className="px-4 py-2.5 rounded-xl bg-sky-500 text-white text-sm font-bold hover:bg-sky-400 transition-colors disabled:opacity-40 border-none cursor-pointer shrink-0"
-            >
-              {saving ? "جارٍ الحفظ…" : "حفظ"}
-            </button>
-          </div>
-
-          {msg && <p className="text-emerald-300 text-xs mt-2 mb-0">{msg}</p>}
-          {error && <p className="text-rose-300 text-xs mt-2 mb-0">{error}</p>}
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function TransactionModal({
-  isOpen, selectedAccount, onClose }) {
-  const { data: user } = useUser();
-  const isAshraf = user?.role === "owner" && user?.username === "ashraf";
-
-  if (!isOpen || !selectedAccount) return null;
+  // Newest first on screen; keep the original index for editing.
+  const displayRows = transactions
+    .map((t, index) => ({ t, index }))
+    .reverse();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -191,58 +96,108 @@ export default function TransactionModal({
         </div>
 
         <div className="p-6 max-h-[400px] overflow-y-auto">
-          {!selectedAccount.transactions ||
-            selectedAccount.transactions.length === 0 ? (
+          {transactions.length === 0 ? (
             <div className="text-center py-8 text-slate-400 text-sm italic">
               لا توجد عمليات مسجلة لهذا الحساب حتى الآن
             </div>
           ) : (
             <div className="space-y-4">
-              {[...selectedAccount.transactions].reverse().map((t, i) => (
+              {displayRows.map(({ t, index }) => (
                 <div
-                  key={i}
-                  className="flex items-center justify-between p-3 bg-slate-800/50 rounded-2xl border border-slate-800"
+                  key={index}
+                  className="p-3 bg-slate-800/50 rounded-2xl border border-slate-800"
                 >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={cn(
-                        "w-2 h-2 rounded-full",
-                        t.type === "addition"
-                          ? "bg-green-500"
-                          : "bg-red-500",
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={cn(
+                          "w-2 h-2 rounded-full",
+                          t.type === "addition"
+                            ? "bg-green-500"
+                            : "bg-red-500",
+                        )}
+                      ></div>
+                      <div>
+                        <p className="text-sm font-bold text-white">
+                          {t.type === "addition"
+                            ? "إضافة رصيد"
+                            : "تخصيم رصيد"}
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          {new Date(t.date).toLocaleString("ar-EG")}
+                          {t.createdBy ? ` — ${t.createdBy}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={cn(
+                          "font-mono font-bold",
+                          t.type === "addition"
+                            ? "text-green-600"
+                            : "text-red-600",
+                        )}
+                      >
+                        {t.type === "addition" ? "+" : "-"}
+                        {t.amount.toLocaleString()}
+                      </div>
+                      {onEditTransaction && editingIndex !== index && (
+                        <button
+                          onClick={() => startEdit(index, t)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-sky-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="تعديل المعاملة"
+                        >
+                          <Pencil size={13} />
+                        </button>
                       )}
-                    ></div>
-                    <div>
-                      <p className="text-sm font-bold text-white">
-                        {t.type === "addition"
-                          ? "إضافة رصيد"
-                          : "تخصيم رصيد"}
-                      </p>
-                      <p className="text-[10px] text-slate-500">
-                        {new Date(t.date).toLocaleString("ar-EG")}
-                      </p>
                     </div>
                   </div>
-                  <div
-                    className={cn(
-                      "font-mono font-bold",
-                      t.type === "addition"
-                        ? "text-green-600"
-                        : "text-red-600",
-                    )}
-                  >
-                    {t.type === "addition" ? "+" : "-"}
-                    {t.amount.toLocaleString()}
-                  </div>
+
+                  {editingIndex === index && (
+                    <div className="mt-3 pt-3 border-t border-slate-700/60">
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={editType}
+                          onChange={(e) => setEditType(e.target.value)}
+                          className="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-sm font-bold focus:outline-none focus:border-sky-500 cursor-pointer"
+                        >
+                          <option value="addition">إضافة رصيد</option>
+                          <option value="deduction">تخصيم رصيد</option>
+                        </select>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          dir="ltr"
+                          value={editAmount}
+                          onChange={(e) => setEditAmount(e.target.value)}
+                          className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm font-bold text-left focus:outline-none focus:border-sky-500"
+                        />
+                        <button
+                          onClick={saveEdit}
+                          disabled={saving}
+                          className="px-3.5 py-2 rounded-xl bg-sky-500 text-white text-sm font-bold hover:bg-sky-400 transition-colors disabled:opacity-40 border-none cursor-pointer shrink-0"
+                        >
+                          {saving ? "جارٍ الحفظ…" : "حفظ"}
+                        </button>
+                        <button
+                          onClick={() => setEditingIndex(null)}
+                          disabled={saving}
+                          className="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-bold hover:bg-slate-700 transition-colors disabled:opacity-40 border-none cursor-pointer shrink-0"
+                        >
+                          إلغاء
+                        </button>
+                      </div>
+                      {error && (
+                        <p className="text-rose-300 text-xs mt-2 mb-0">{error}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </div>
-
-        {isAshraf && selectedAccount.accountCode && (
-          <OpeningBalanceEditor account={selectedAccount} />
-        )}
 
         <div className="p-6 bg-slate-800/30 border-t border-slate-800">
           <button

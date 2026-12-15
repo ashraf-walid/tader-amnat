@@ -7,6 +7,7 @@ import SearchBar from "@/components/dashboard/SearchBar";
 import AccountsTable from "@/components/dashboard/AccountsTable";
 import AccountCard from "@/components/dashboard/AccountCard";
 import TransactionModal from "@/components/dashboard/TransactionModal";
+import OpeningBalanceModal from "@/components/dashboard/OpeningBalanceModal";
 import FileUploadZone from "@/components/dashboard/FileUploadZone";
 import { useAccountData } from "@/hooks/useAccountData";
 import { useSearch } from "@/hooks/useSearch";
@@ -35,6 +36,7 @@ export default function AccountsDashboard() {
     onDrop,
     downloadData,
     commitTransactionChanges,
+    editTransaction,
     excludedAccounts,
     excludeAccount,
     includeAccount,
@@ -43,6 +45,9 @@ export default function AccountsDashboard() {
   // Owner-only exclusion controls (the API enforces this too)
   const { data: currentUser } = useUser();
   const isOwner = currentUser?.role === "owner";
+  // The opening-balance editor is ashraf's alone (the API enforces it too)
+  const isAshraf = isOwner && currentUser?.username === "ashraf";
+  const [openingBalanceAccount, setOpeningBalanceAccount] = useState(null);
 
   // Single confirmation popup for the per-account exclude/include icon.
   // Excluding only saves the account code to the exclusion list for
@@ -217,6 +222,8 @@ export default function AccountsDashboard() {
                 setSelectedAccount={setSelectedAccount}
                 setIsHistoryOpen={setIsHistoryOpen}
                 isOwner={isOwner}
+                isAshraf={isAshraf}
+                onOpenOpeningBalance={setOpeningBalanceAccount}
                 excludedAccounts={excludedAccounts}
                 onToggleExclude={handleToggleExclude}
               />
@@ -230,6 +237,8 @@ export default function AccountsDashboard() {
                 setSelectedAccount={setSelectedAccount}
                 setIsHistoryOpen={setIsHistoryOpen}
                 isOwner={isOwner}
+                isAshraf={isAshraf}
+                onOpenOpeningBalance={setOpeningBalanceAccount}
                 excludedAccounts={excludedAccounts}
                 onToggleExclude={handleToggleExclude}
               />
@@ -261,10 +270,21 @@ export default function AccountsDashboard() {
 
       {/* Transaction History Modal */}
       <TransactionModal
+        key={`${selectedAccount?.accountCode || ""}-${isHistoryOpen}`}
         isOpen={isHistoryOpen}
         selectedAccount={selectedAccount}
         onClose={() => setIsHistoryOpen(false)}
+        onEditTransaction={editTransaction}
       />
+
+      {/* Opening balance (الرصيد الافتتاحي) — ashraf only, its own
+          small row button and modal, outside the history popup */}
+      {isAshraf && (
+        <OpeningBalanceModal
+          account={openingBalanceAccount}
+          onClose={() => setOpeningBalanceAccount(null)}
+        />
+      )}
 
       {/* Owner-only: accounts excluded from database upload (modal, on demand) */}
       {isOwner && (

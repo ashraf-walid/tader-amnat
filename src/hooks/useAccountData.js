@@ -615,6 +615,59 @@ export function useAccountData() {
     }
   };
 
+  // Edit one existing manual transaction (amount/type) from the
+  // history modal — open, no time limit (Ashraf, 2026-12-15). Unlike
+  // add/deduct this WAITS for the server, and the local copy only
+  // changes once the server accepts — no silent divergence.
+  const editTransaction = async (account, index, changes) => {
+    const accountToUpdate = data.find(
+      (item) => getAccountKey(item) === getAccountKey(account),
+    );
+    if (!accountToUpdate?.accountCode) {
+      return { success: false, error: "الحساب غير مرتبط بكود — لا يمكن تعديل معاملاته" };
+    }
+    const current = accountToUpdate.transactions || [];
+    if (!current[index]) {
+      return { success: false, error: "المعاملة غير موجودة — حدّث الصفحة وحاول مرة أخرى" };
+    }
+    const newTransactions = current.map((t, i) =>
+      i === index ? { ...t, amount: changes.amount, type: changes.type } : t,
+    );
+
+    try {
+      const response = await fetch(`/api/data/${accountToUpdate.accountCode}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transactions: newTransactions }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        return {
+          success: false,
+          error: result.error || "رفض الخادم حفظ التعديل",
+        };
+      }
+    } catch {
+      return { success: false, error: "حدث خطأ في الاتصال بالخادم" };
+    }
+
+    await updateTransactions(
+      accountToUpdate.accountCode,
+      newTransactions,
+      accountToUpdate.account,
+    );
+    const applyEdit = (prev) =>
+      prev.map((item) =>
+        getAccountKey(item) === getAccountKey(accountToUpdate)
+          ? { ...item, transactions: newTransactions }
+          : item,
+      );
+    setAllAccounts(applyEdit);
+    setData(applyEdit);
+    await setLastSyncTimestamp(Date.now());
+    return { success: true };
+  };
+
   // Initialize data
   useEffect(() => {
     loadDataSmart();
@@ -640,6 +693,7 @@ export function useAccountData() {
     onDrop,
     downloadData,
     commitTransactionChanges,
+    editTransaction,
     excludedAccounts,
     fetchExcludedAccounts,
     excludeAccount,

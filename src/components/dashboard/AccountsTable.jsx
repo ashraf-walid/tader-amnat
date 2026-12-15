@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, History, Copy, Ban, Undo2 } from "lucide-react";
+import { Check, History, Copy, Ban, Undo2, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { formatLargeNumber, getFullNumberTooltip } from "@/lib/formatUtils";
@@ -19,6 +19,8 @@ export default function AccountsTable({
   setSelectedAccount,
   setIsHistoryOpen,
   isOwner = false,
+  isAshraf = false,
+  onOpenOpeningBalance,
   excludedAccounts = [],
   onToggleExclude,
 }) {
@@ -152,6 +154,18 @@ export default function AccountsTable({
                         </>
                       )}
                     </button>
+                    {isAshraf && onOpenOpeningBalance && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenOpeningBalance(item);
+                        }}
+                        className="p-1 w-fit rounded cursor-pointer transition-all flex items-center text-slate-500 hover:text-sky-400 hover:bg-slate-800"
+                        title="الرصيد الافتتاحي — الرصيد المجمع (يظهر لك فقط)"
+                      >
+                        <Wallet size={13} />
+                      </button>
+                    )}
                     {isOwner && onToggleExclude && (
                       <button
                         onClick={(e) => {
