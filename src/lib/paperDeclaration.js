@@ -1,9 +1,9 @@
 // src/lib/paperDeclaration.js
 //
-// The standing PAPER declaration (الإقرار الورقي الشامل): one signed
-// and office-stamped paper per company account (مكتب), uploaded by the
+// The standing PAPER declaration ("الإقرار الورقي الشامل"): one signed
+// and office-stamped paper per company account (office), uploaded by the
 // client from his own account and approved by accounts management
-// (إدارة الحسابات) only. Once approved it is the master undertaking
+// ("إدارة الحسابات") only. Once approved it is the master undertaking
 // behind every electronic deposit that office submits — and the gate:
 // no office may submit deposits before its paper declaration is
 // approved (Ashraf's ruling, 2026-12-05).

@@ -97,7 +97,7 @@ export default function ConsolidatedBalance() {
 
   const { confirmed = [], pending = [], deductions = [] } = data;
 
-  // ─── Unified statement (ميزان) ─────────────────────────────────────
+  // ─── Unified statement ─────────────────────────────────────
   // Deposits and (future) deductions merge into ONE chronological
   // ledger with a running balance, oldest first for the computation
   // and newest first on screen — the shape of a bank statement.
@@ -132,8 +132,8 @@ export default function ConsolidatedBalance() {
     })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
 
-  // The running balance starts from the opening balance (الرصيد
-  // الافتتاحي) when the owner set one for this account — it is the
+  // The running balance starts from the opening balance when
+  // the owner set one for this account — it is the
   // anchor that ties this statement to the company's books. Without
   // one, the statement starts from zero, exactly as before.
   const openingAmount = Number(data.openingBalance) || 0;
@@ -222,7 +222,7 @@ export default function ConsolidatedBalance() {
               {displayLedger.map((m) => {
                 // The opening-balance row is deliberately quieter than
                 // the real movements (Ashraf, 2026-12-06): smaller
-                // type, muted colours — it is an anchor, not a حركة.
+                // type, muted colours — it is an anchor, not a movement.
                 const quiet = m.kind === "opening";
                 return (
                 <div key={m.key} className={`grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 px-5 items-center ${quiet ? "py-3" : "py-4"}`}>

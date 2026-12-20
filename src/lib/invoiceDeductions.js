@@ -168,7 +168,7 @@ export function extractNavisInvoiceRows(sheetRows) {
 
 /**
  * Name normalization for payee matching: the shared Arabic
- * normalization (ة/ه، ى/ي، الهمزات، التطويل) PLUS stripping any
+ * normalization (ة/ه, ى/ي, hamzas, tatweel) PLUS stripping any
  * parenthesised suffix — Navis writes the payee as e.g.
  * "زين ترانس لأعمال النقل(حساب تحت التسوية)" while the company's
  * official account name carries no such suffix. Applied to BOTH sides

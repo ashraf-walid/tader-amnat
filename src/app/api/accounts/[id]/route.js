@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export async function PUT(request, { params }) {
   try {
-    // 🔒 تحقق من صلاحيات المدير
+    // 🔒 Check admin permissions
     const actor = requireUserManagers(request);
     assertActionAllowedDuringImpersonation(actor);
 
@@ -166,7 +166,7 @@ export async function PUT(request, { params }) {
       });
     }
 
-    // 🔥 مسح الـ Cache بعد التحديث
+    // 🔥 Clear the Cache after the update
     invalidateCache("accounts:");
     console.log("🗑️ Accounts cache invalidated after update");
 
@@ -200,7 +200,7 @@ export async function PUT(request, { params }) {
  */
 export async function DELETE(request, { params }) {
   try {
-    // 🔒 تحقق من صلاحيات المدير
+    // 🔒 Check admin permissions
     const actor = requireOwnerOrAdmin(request);
     assertActionAllowedDuringImpersonation(actor);
 
@@ -251,7 +251,7 @@ export async function DELETE(request, { params }) {
       details: { role: user.role },
     });
 
-    // 🔥 مسح الـ Cache بعد الحذف
+    // 🔥 Clear the Cache after deletion
     invalidateCache("accounts:");
     console.log("🗑️ Accounts cache invalidated after deletion");
 

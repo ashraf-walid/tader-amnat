@@ -6,14 +6,14 @@ import { ar } from 'date-fns/locale';
 import { useUser } from '@/hooks/useUser';
 import { RefreshIcon, NavFileTextIcon } from './Icons';
 
-// رفع فواتير Navis للخصم من الرصيد المجمع — للمالك ashraf فقط
-// (قرار أشرف 2026-12-06). الصفحة نفسها مخفية عن غيره من التنقّل،
-// وكل API بيتحقق من اسم المستخدم على السيرفر، فإخفاء الواجهة هنا
-// مجرد تجربة استخدام — الحارس الحقيقي في الـ API.
+// Upload Navis invoices to deduct from the consolidated balance — owner ashraf only
+// (Ashraf's decision, 2026-12-06). The page itself is hidden from others in navigation,
+// and every API checks the username on the server, so hiding the UI here
+// is just UX — the real guard is in the API.
 //
-// الخطوات: اختيار ملف التصدير ← معاينة (مطابقة كل فاتورة بحساب
-// الشركة، واختيار يدوي للي مش متطابقة) ← تأكيد واحد ← الخصم.
-// الفواتير المخصومة من قبل بتتعرف برقمها وتتستبعد تلقائيًا.
+// Steps: choose the export file ← preview (match each invoice to a company
+// account, with manual selection for unmatched ones) ← one confirmation ← deduction.
+// Already-deducted invoices are recognised by number and excluded automatically.
 
 const STATUS = {
   matched: { label: 'تمت المطابقة', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
@@ -63,7 +63,7 @@ export default function InvoiceDeductionsUpload() {
       const result = await res.json();
       if (result.success) setApplied(result.deductions || []);
     } catch {
-      // القائمة السابقة مجرد عرض — فشلها لا يوقف الرفع
+      // The previous list is display-only — its failure does not block the upload
     } finally {
       setAppliedLoading(false);
     }
@@ -78,7 +78,7 @@ export default function InvoiceDeductionsUpload() {
         const result = await res.json();
         if (!cancelled && result.success) setApplied(result.deductions || []);
       } catch {
-        // القائمة السابقة مجرد عرض — فشلها لا يوقف الرفع
+        // The previous list is display-only — its failure does not block the upload
       } finally {
         if (!cancelled) setAppliedLoading(false);
       }
@@ -230,7 +230,7 @@ export default function InvoiceDeductionsUpload() {
         </div>
       )}
 
-      {/* ── اختيار الملف ── */}
+      {/* ── File selection ── */}
       <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5">
         <label className="block text-sm font-bold text-slate-200 mb-3">ملف فواتير Navis (.xls أو .xlsx)</label>
         <input
@@ -244,7 +244,7 @@ export default function InvoiceDeductionsUpload() {
         {fileName && rows && <p className="text-slate-400 text-sm mt-3 mb-0">الملف: <span className="text-slate-200">{fileName}</span></p>}
       </div>
 
-      {/* ── المعاينة ── */}
+      {/* ── Preview ── */}
       {rows && (
         <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -354,7 +354,7 @@ export default function InvoiceDeductionsUpload() {
         </div>
       )}
 
-      {/* ── المخصومة سابقًا ── */}
+      {/* ── Previously deducted ── */}
       <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold text-white m-0">فواتير مخصومة سابقًا</h2>
@@ -404,7 +404,7 @@ export default function InvoiceDeductionsUpload() {
         )}
       </div>
 
-      {/* ── تأكيد واحد قبل الخصم ── */}
+      {/* ── One confirmation before deduction ── */}
       {confirmOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => !applying && setConfirmOpen(false)}>
           <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>

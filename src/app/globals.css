@@ -284,13 +284,13 @@ input[type="number"] {
   animation: pwaCheckPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
-/* زر تثبيت PWA في الـ dropdown */
+/* PWA install button in the dropdown */
 .pwa-install-btn:hover {
   background: rgba(139, 92, 246, 0.18) !important;
   border-color: rgba(139, 92, 246, 0.4) !important;
 }
 
-/* إخفاء شريط التمرير الأفقي في شريط التنقل */
+/* Hide the horizontal scrollbar in the navigation bar */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;

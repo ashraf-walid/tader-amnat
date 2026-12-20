@@ -1,4 +1,4 @@
-// ─── ثوابت الأدوار ───────────────────────────────────────────────────────────
+// ─── Role constants ────────────────────────────────────────────────────────
 export const ROLES = [
   {
     value: "owner",
@@ -34,7 +34,7 @@ export const ROLES = [
 
 export const getRoleInfo = (v) => ROLES.find((r) => r.value === v) || ROLES.find((r) => r.value === "client");
 
-// ─── نموذج فارغ ─────────────────────────────────────────────────────────────
+// ─── Empty form ────────────────────────────────────────────────────────────
 export const EMPTY_FORM = {
   username: "",
   password: "",

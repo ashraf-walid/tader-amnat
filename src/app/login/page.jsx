@@ -68,7 +68,7 @@ export default function LoginPage() {
       } else if (role === "employee") {
         router.push("/");
       } else if (role === "client") {
-        // إذا كان العميل مربوطاً بكود يذهب لكشف حسابه، وإلا يذهب لحاسبة الأرضيات
+        // If the client is linked to an account code they go to their account statement, otherwise to the storage-fee calculator
         if (data.user?.accountCode) {
           router.push("/client/balance");
         } else {
@@ -93,7 +93,7 @@ export default function LoginPage() {
       lang="ar"
       className="min-h-screen flex items-center justify-center relative overflow-hidden font-sans bg-slate-900 text-slate-100 text-right"
     >
-      {/* ── خلفية الشبكة ── */}
+      {/* ── Grid background ── */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-0 opacity-30"
@@ -104,7 +104,7 @@ export default function LoginPage() {
         }}
       />
 
-      {/* ── نقاط الضوء ── */}
+      {/* ── Light dots ── */}
       <div
         aria-hidden="true"
         className="fixed w-[480px] h-[480px] rounded-full bg-[#2563eb] blur-[100px] opacity-[0.12] -top-[140px] -right-[100px] z-0"
@@ -114,10 +114,10 @@ export default function LoginPage() {
         className="fixed w-80 h-80 rounded-full bg-[#60a5fa] blur-[80px] opacity-10 -bottom-20 -left-[60px] z-0"
       />
 
-      {/* ── المحتوى الرئيسي ── */}
+      {/* ── Main content ── */}
       <main className="relative z-10 w-full max-w-[460px] px-4 py-6 flex flex-col items-center">
 
-        {/* ── رأس العلامة التجارية ── */}
+        {/* ── Brand header ── */}
         <div className="text-center mb-7">
           <h1 className="text-[22px] font-bold text-slate-100 tracking-tight leading-tight m-0">
             نظام إدارة الفواتير
@@ -127,12 +127,12 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* ── البطاقة ── */}
+        {/* ── Card ── */}
         <div
           className="w-full backdrop-blur-[20px] rounded-[20px] px-8 pt-9 pb-8 bg-slate-800/85 border border-white/[0.08] shadow-[0_4px_32px_rgba(0,0,0,0.4),0_1px_4px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.05)]"
         >
 
-          {/* شارة الأمان */}
+          {/* Security badge */}
           <div className="flex justify-center mb-4">
             <div className="inline-flex items-center gap-1.5 bg-blue-600/[0.08] text-blue-500 border border-blue-600/[0.18] rounded-full px-3 py-1 text-[11.5px] font-medium">
               <ShieldIcon size={13} />
@@ -148,7 +148,7 @@ export default function LoginPage() {
           </p>
           <div className="w-10 h-[3px] bg-gradient-to-r from-[#2563eb] to-[#60a5fa] rounded-sm mb-[22px]" />
 
-          {/* رسالة الخطأ */}
+          {/* Error message */}
           {error && (
             <div
               role="alert"
@@ -159,7 +159,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* حقل اسم المستخدم */}
+          {/* Username field */}
           <div className="mb-[18px]">
             <label htmlFor="username" className="block text-[13px] font-medium text-slate-100 mb-[7px] text-right">
               اسم المستخدم
@@ -190,7 +190,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* حقل كلمة المرور */}
+          {/* Password field */}
           <div className="mb-5">
             <label htmlFor="password" className="block text-[13px] font-medium text-slate-100 mb-[7px] text-right">
               كلمة المرور
@@ -216,7 +216,7 @@ export default function LoginPage() {
                 dir="rtl"
                 className="login-input w-full h-[46px] pr-11 pl-11 text-[14.5px] font-normal text-slate-100 bg-slate-800 border-[1.5px] border-slate-700 rounded-xl outline-none text-right box-border transition-all duration-200"
               />
-              {/* زر إظهار/إخفاء كلمة المرور */}
+              {/* Show/hide password button */}
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
@@ -228,7 +228,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* صف الخيارات */}
+          {/* Options row */}
           <div className="flex items-center justify-between mb-[22px]">
             <label className="flex items-center gap-1.5 text-[13px] text-slate-400 cursor-pointer select-none">
               <input
@@ -244,7 +244,7 @@ export default function LoginPage() {
             </a>
           </div>
 
-          {/* زر الدخول */}
+          {/* Login button */}
           <button
             type="button"
             onClick={handleLogin}
@@ -263,7 +263,7 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {/* تذييل الصفحة */}
+        {/* Page footer */}
         <div className="text-center mt-5 text-xs text-slate-400">
           <span className="text-blue-500 font-medium">
             نظام أرضيات الحاويات
@@ -271,7 +271,7 @@ export default function LoginPage() {
           — جميع الحقوق محفوظة &copy; 2025
         </div>
 
-        {/* رابط إنشاء حساب */}
+        {/* Create-account link */}
         <div
           className="mt-4 text-center px-5 py-3.5 backdrop-blur-xl rounded-[14px] bg-slate-800/70 border border-white/[0.08]"
         >

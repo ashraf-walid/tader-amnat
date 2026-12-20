@@ -53,7 +53,7 @@ export async function getAllAccounts() {
 }
 
 /**
- * الحصول على الحسابات التي لديها معاملات فقط
+ * Get only the accounts that have transactions
  * @returns {Promise<Array>}
  */
 export async function getAccountsWithTransactions() {
@@ -78,9 +78,9 @@ export async function getAccountsWithTransactions() {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * حفظ جميع الحسابات (استبدال كامل - عند رفع ملف جديد)
- * @param {Array} accounts - مصفوفة الحسابات
- * @returns {Promise<boolean>} - true إذا نجح
+ * Save all accounts (full replacement - when uploading a new file)
+ * @param {Array} accounts - Array of accounts
+ * @returns {Promise<boolean>} - true if successful
  */
 export async function saveAllAccounts(accounts) {
   try {
@@ -99,10 +99,10 @@ export async function saveAllAccounts(accounts) {
 }
 
 /**
- * إضافة أو تحديث المعاملات لحساب معين
- * @param {string} accountCode - كود الحساب
- * @param {Array} transactions - مصفوفة المعاملات الجديدة
- * @param {string} [accountName] - اسم الحساب كخيار بديل في حال عدم توفر الكود
+ * Add or update the transactions for a specific account
+ * @param {string} accountCode - Account code
+ * @param {Array} transactions - Array of new transactions
+ * @param {string} [accountName] - Account name as a fallback if the code is unavailable
  * @returns {Promise<boolean>}
  */
 export async function updateTransactions(accountCode, transactions, accountName) {
@@ -124,7 +124,7 @@ export async function updateTransactions(accountCode, transactions, accountName)
 }
 
 /**
- * مسح جميع البيانات (الحسابات والـ metadata)
+ * Clear all data (accounts and metadata)
  * @returns {Promise<boolean>}
  */
 export async function clearAllData() {
@@ -140,13 +140,13 @@ export async function clearAllData() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 🔄 عمليات الـ Metadata والمزامنة
+// 🔄 Metadata and sync operations
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * حفظ قيمة metadata
- * @param {string} key - المفتاح (مثل: dateRange, lastSync)
- * @param {any} value - القيمة
+ * Save a metadata value
+ * @param {string} key - The key (e.g.: dateRange, lastSync)
+ * @param {any} value - The value
  * @returns {Promise<boolean>}
  */
 export async function setMetadata(key, value) {
@@ -160,8 +160,8 @@ export async function setMetadata(key, value) {
 }
 
 /**
- * قراءة قيمة metadata
- * @param {string} key - المفتاح
+ * Read a metadata value
+ * @param {string} key - The key
  * @returns {Promise<any|null>}
  */
 export async function getMetadata(key) {
@@ -175,8 +175,8 @@ export async function getMetadata(key) {
 }
 
 /**
- * حفظ timestamp آخر مزامنة
- * @param {number} timestamp - الوقت (Date.now())
+ * Save the last sync timestamp
+ * @param {number} timestamp - The time (Date.now())
  * @returns {Promise<boolean>}
  */
 export async function setLastSyncTimestamp(timestamp) {
@@ -184,7 +184,7 @@ export async function setLastSyncTimestamp(timestamp) {
 }
 
 /**
- * قراءة timestamp آخر مزامنة
+ * Read the last sync timestamp
  * @returns {Promise<number>}
  */
 export async function getLastSyncTimestamp() {
@@ -193,8 +193,8 @@ export async function getLastSyncTimestamp() {
 }
 
 /**
- * حفظ نطاق التاريخ (dateRange)
- * @param {string} dateRange - نطاق التاريخ
+ * Save the date range (dateRange)
+ * @param {string} dateRange - The date range
  * @returns {Promise<boolean>}
  */
 export async function setDateRange(dateRange) {
@@ -202,7 +202,7 @@ export async function setDateRange(dateRange) {
 }
 
 /**
- * قراءة نطاق التاريخ
+ * Read the date range
  * @returns {Promise<string>}
  */
 export async function getDateRange() {
@@ -211,7 +211,7 @@ export async function getDateRange() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 🛠️ عمليات الصيانة والتشخيص
+// 🛠️ Maintenance and diagnostics operations
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**

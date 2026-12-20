@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 // One standing paper declaration per company account (office). The
 // client uploads a photo of the signed, stamped paper from his own
-// account; accounts management (إدارة الحسابات) alone approves or
+// account; accounts management ("إدارة الحسابات") alone approves or
 // rejects it. While no approved declaration exists for the office,
 // its users cannot submit deposits (enforced in the deposits route).
 const PaperDeclarationSchema = new mongoose.Schema(

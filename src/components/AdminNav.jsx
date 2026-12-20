@@ -21,7 +21,7 @@ import { useUser } from '@/hooks/useUser';
 import { PAPER_DECLARATION_ENABLED } from '@/lib/paperDeclaration';
 import { useQueryClient } from '@tanstack/react-query';
 
-// ── Toast نجاح التثبيت ──────────────────────────────────────
+// ── Install-success toast ──────────────────────────────────────
 function InstallSuccessToast({ visible }) {
   const [phase, setPhase] = useState('enter');
 
@@ -123,7 +123,7 @@ export default function AdminNav() {
   const userMenuRef = useRef(null);
   const prevPathnameRef = useRef(pathname);
 
-  // إغلاق القائمتين عند تغيير المسار
+  // Close both menus when the route changes
   useEffect(() => {
     if (prevPathnameRef.current !== pathname) {
       prevPathnameRef.current = pathname;
@@ -162,7 +162,7 @@ export default function AdminNav() {
 
 
 
-  // إغلاق dropdown المستخدم عند النقر خارجه
+  // Close the user dropdown when clicking outside it
   useEffect(() => {
     if (!userMenuOpen) return;
     const handler = (e) => {
@@ -174,7 +174,7 @@ export default function AdminNav() {
     return () => document.removeEventListener('mousedown', handler);
   }, [userMenuOpen]);
 
-  // منع تمرير الصفحة عند فتح قائمة الجوال
+  // Prevent page scrolling when the mobile menu is open
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -257,7 +257,7 @@ export default function AdminNav() {
         />
 
         <div className="max-w-[1200px] mx-auto px-4 h-[54px] flex items-center gap-1.5">
-          {/* ── زر القائمة مع نص توضيحي (جوال فقط) ── */}
+          {/* ── Menu button with explanatory text (mobile only) ── */}
           <button
             onClick={() => setMobileOpen(v => !v)}
             aria-expanded={mobileOpen}
@@ -268,7 +268,7 @@ export default function AdminNav() {
             <span className="text-[12px] font-bold">القائمة</span>
           </button>
 
-          {/* ── روابط التنقل (ديسكتوب) ── */}
+          {/* ── Navigation links (desktop) ── */}
           <div className="hidden md:flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto scrollbar-hide">
             {NAV_ITEMS.filter(item => item.roles.includes(user.role) && (PAPER_DECLARATION_ENABLED || !item.declaration) && (!item.ashrafOnly || user?.username === 'ashraf')).map(item => {
               const active = isActive(item);
@@ -298,10 +298,10 @@ export default function AdminNav() {
             })}
           </div>
 
-          {/* فاصل مرن — يدفع زر المستخدم لليمين على الجوال فقط */}
+          {/* Flexible spacer — pushes the user button to the right on mobile only */}
           <div className="flex-1 md:hidden" />
 
-          {/* ── زر معلومات المستخدم + dropdown ── */}
+          {/* ── User info button + dropdown ── */}
           <div ref={userMenuRef} className="relative shrink-0">
             <button
               onClick={() => setUserMenuOpen(v => !v)}
@@ -310,7 +310,7 @@ export default function AdminNav() {
               aria-label="قائمة المستخدم"
               className="admin-nav-user-btn flex items-center gap-2 px-2.5 py-1.5 bg-transparent border border-white/10 rounded-[10px] cursor-pointer font-[inherit] transition-all hover:bg-white/[0.07] hover:border-white/[0.18]"
             >
-              {/* أفاتار */}
+              {/* Avatar */}
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
                 style={{
@@ -322,7 +322,7 @@ export default function AdminNav() {
                 {user?.username?.[0]?.toUpperCase() || '؟'}
               </div>
 
-              {/* الاسم والدور */}
+              {/* Name and role */}
               <div className="text-right leading-tight flex flex-col">
                 <span className="text-[12.5px] font-semibold text-slate-100 whitespace-nowrap">
                   {user?.username.toUpperCase()}
@@ -332,7 +332,7 @@ export default function AdminNav() {
                 </span>
               </div>
 
-              {/* سهم */}
+              {/* Arrow */}
               <ChevronDownIcon
                 size={15}
                 className="shrink-0 text-slate-500 transition-transform"
@@ -340,10 +340,10 @@ export default function AdminNav() {
               />
             </button>
 
-            {/* ── Dropdown المستخدم ── */}
+            {/* ── User dropdown ── */}
             {userMenuOpen && (
               <div className="admin-user-dropdown absolute top-[calc(100%+8px)] left-0 min-w-[210px] bg-slate-900 border border-white/10 rounded-[14px] overflow-hidden shadow-[0_16px_48px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.3)] z-[100] animate-nav-dropdown">
-                {/* رأس القائمة */}
+                {/* Menu header */}
                 <div className="px-3.5 py-3 border-b border-white/[0.07] bg-white/[0.03]">
                   <p className="m-0 text-[13px] font-semibold text-slate-100">
                     {user?.username.toUpperCase()}
@@ -358,7 +358,7 @@ export default function AdminNav() {
                   </p>
                 </div>
 
-                {/* روابط */}
+                {/* Links */}
                 <div className="py-1.5">
                   {(user.role === 'admin' || user.role === 'owner' || user.role === 'accounts_manager') && (
                     <>
@@ -374,7 +374,7 @@ export default function AdminNav() {
                     </>
                   )}
 
-                  {/* ── زر تثبيت PWA (ديسكتوب dropdown) ── */}
+                  {/* ── PWA install button (desktop dropdown) ── */}
                   <>
                     <button
                       onClick={handleToggleNotifications}
@@ -436,23 +436,23 @@ export default function AdminNav() {
       </nav>
 
       {/* ══════════════════════════════════════════
-          قائمة الجوال — Overlay كامل الشاشة
+          Mobile menu — full-screen overlay
       ══════════════════════════════════════════ */}
       {mobileOpen && (
         <>
-          {/* خلفية شفافة لإغلاق القائمة */}
+          {/* Transparent backdrop to close the menu */}
           <div
             onClick={() => setMobileOpen(false)}
             className="fixed inset-0 z-[49] bg-black/45 backdrop-blur-[2px]"
             aria-hidden="true"
           />
 
-          {/* لوحة القائمة */}
+          {/* Menu panel */}
           <div
             dir="rtl"
             className="admin-mobile-panel fixed top-0 right-0 bottom-0 w-[min(300px,85vw)] z-50 bg-[rgba(2,6,23,0.98)] border-l border-white/[0.09] shadow-[-16px_0_48px_rgba(0,0,0,0.5)] flex flex-col overflow-y-auto animate-mobile-slide-in text-slate-100 font-[inherit]"
           >
-            {/* رأس اللوحة */}
+            {/* Panel header */}
             <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
@@ -483,7 +483,7 @@ export default function AdminNav() {
               </button>
             </div>
 
-            {/* روابط التنقل */}
+            {/* Navigation links */}
             <div className="p-2.5 flex-1">
               <p className="mx-2 mb-1.5 text-[10px] font-bold text-slate-600 uppercase tracking-[0.08em]">
                 التنقل
@@ -518,7 +518,7 @@ export default function AdminNav() {
               })}
             </div>
 
-            {/* فاصل وتسجيل الخروج */}
+            {/* Divider and logout */}
             <div className="p-2.5 pb-3 border-t border-white/[0.07] flex flex-col gap-2">
 
               <button
@@ -538,7 +538,7 @@ export default function AdminNav() {
                     : 'تفعيل الإشعارات'}
               </button>
 
-              {/* ── زر تثبيت PWA (موبايل panel) ── */}
+              {/* ── PWA install button (mobile panel) ── */}
               <button
                 id="pwa-install-btn-mobile"
                 onClick={async () => {
@@ -577,7 +577,7 @@ export default function AdminNav() {
         </>
       )}
 
-      {/* ── نافذة إرشادات التثبيت على الآيفون iOS ── */}
+      {/* ── iOS install instructions modal ── */}
       {showIOSModal && (
         <div
           dir="rtl"

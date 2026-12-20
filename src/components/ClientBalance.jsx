@@ -32,7 +32,7 @@ export default function ClientBalance() {
       const res = await fetch('/api/client/balance');
       const result = await res.json();
       if (result.success) {
-        // العميل ليس لديه كود حساب بعد
+        // The client does not have an account code yet
         if (result.hasAccountCode === false) {
           setData({ hasAccountCode: false, message: result.message });
         } else {
@@ -85,7 +85,7 @@ export default function ClientBalance() {
     );
   }
 
-  // ─── حالة: لا يوجد كود حساب مرتبط ─────────────────────────────────────────────
+  // ─── State: no linked account code ─────────────────────────────────────────────
   if (data?.hasAccountCode === false) {
     if (data?.isStaff) {
       return (
@@ -142,7 +142,7 @@ export default function ClientBalance() {
 
   const { accountName, accountCode, dateRange, openingBalance, totals, closingBalance, transactions } = data;
 
-  // حساب إجمالي الإضافات والخصومات من العمليات اليدوية
+  // Compute total additions and deductions from manual transactions
   const manualAdditions = transactions
     .filter(t => t.type === 'addition')
     .reduce((sum, t) => sum + (t.amount || 0), 0);
@@ -151,10 +151,10 @@ export default function ClientBalance() {
     .filter(t => t.type === 'deduction')
     .reduce((sum, t) => sum + (t.amount || 0), 0);
 
-  // الرصيد النهائي المعدل: الإضافة تزيد المدين والخصم ينقصه
+  // Adjusted final balance: an addition increases the debit and a deduction decreases it
   const adjustedClosingDebit = (closingBalance?.debit || 0) + manualAdditions - manualDeductions;
   
-  // تحديث إجمالي الحركة للعرض المتناسق
+  // Update the movement totals for consistent display
   const adjustedTotalsDebit = (totals?.debit || 0) + manualAdditions;
   const adjustedTotalsCredit = (totals?.credit || 0) + manualDeductions;
   const finalBalance = adjustedClosingDebit - (closingBalance?.credit || 0);

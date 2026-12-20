@@ -115,7 +115,7 @@ export async function POST(request) {
     } else if (body && body.data) {
       dataToSave = body.data;
       dateRange = body.dateRange;
-      clearTransactions = body.clearTransactions === true; // ⚠️ الحفظ هنا
+      clearTransactions = body.clearTransactions === true; // ⚠️ Saved here
       if (typeof body.source === "string") source = body.source;
     }
 
@@ -185,7 +185,7 @@ export async function POST(request) {
       }
     }
 
-    // ⚠️ التحقق من علامة حذف المعاملات (عند الدمج مع أرصدة 30/06)
+    // ⚠️ Check the clear-transactions flag (when merging with 30/06 balances)
     const shouldClearTransactions = clearTransactions;
     
     console.log("🔍 POST /api/data - clearTransactions flag:", shouldClearTransactions);
@@ -196,14 +196,14 @@ export async function POST(request) {
       clearValue: body.clearTransactions
     });
 
-    // Merge transactions into the new data being saved (إلا إذا كان الطلب يحمل علامة الحذف)
+    // Merge transactions into the new data being saved (unless the request carries the clear flag)
     for (const newAcc of dataToSave) {
       if (shouldClearTransactions) {
-        // حذف المعاملات القديمة عند الدمج
+        // Clear old transactions when merging
         newAcc.transactions = [];
         console.log(`✅ تم تعيين transactions = [] للحساب ${newAcc.accountCode}`);
       } else {
-        // الحفاظ على المعاملات القديمة في الحالات العادية
+        // Keep old transactions in normal cases
         const oldTx = oldTransactionsMap.get(newAcc.accountCode);
         newAcc.transactions = oldTx || [];
         if (oldTx && oldTx.length > 0) {

@@ -33,7 +33,7 @@ export default function DashboardHeader({
     setMounted(true);
   }, []);
 
-  // دالة حذف المعاملات بتاريخ محدد
+  // Delete transactions for a specific date
   const handleDeleteByDate = async (e) => {
     e.preventDefault();
     if (!selectedTargetDate) {
@@ -41,7 +41,7 @@ export default function DashboardHeader({
       return;
     }
 
-    // تحويل Date إلى صيغة YYYY-MM-DD
+    // Convert a Date to YYYY-MM-DD format
     const dateStr = selectedTargetDate.toLocaleDateString("en-CA"); // en-CA → YYYY-MM-DD
 
     const confirmDelete = window.confirm(
@@ -81,7 +81,7 @@ export default function DashboardHeader({
         );
 
         setIsDeleteDateModalOpen(false);
-        // جلب البيانات المحدثة وإعادة تحميل الصفحة
+        // Fetch the updated data and reload the page
         await fetchDataFromMongoDB();
         window.location.reload();
       }
@@ -93,7 +93,7 @@ export default function DashboardHeader({
     }
   };
 
-  // دالة حذف قاعدة البيانات المحلية
+  // Delete the local database
   const handleClearDB = async () => {
     const firstConfirm = window.confirm(
       "🗑️ حذف قاعدة البيانات المحلية\n\n" +
@@ -129,7 +129,7 @@ export default function DashboardHeader({
     }
   };
 
-  // دالة للتعامل مع رفع الملف مع التحذير
+  // Handle file upload with the warning
   const handleMergeWithWarning = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -145,7 +145,7 @@ export default function DashboardHeader({
     if (confirmed) {
       handleFileUploadWithMerge(e);
     } else {
-      // إعادة تعيين الإدخال
+      // Reset the input
       e.target.value = '';
     }
   };

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// The opening balance (الرصيد الافتتاحي) of one company account in the
+// The opening balance of one company account in the
 // client's "الرصيد المجمع" (Ashraf's design, 2026-12-06): the anchor
 // that ties the app's statement — which only knows confirmed deposits
 // and deducted Navis invoices — to the client's real position in the

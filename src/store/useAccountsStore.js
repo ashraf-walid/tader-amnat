@@ -11,7 +11,7 @@ export const useAccountsStore = create(
       accLoading: false,
 
       /**
-       * جلب الحسابات من الخادم — يُظهر البيانات المخزّنة فوراً ويُحدّثها في الخلفية.
+       * Fetch accounts from the server — shows cached data immediately and refreshes it in the background.
        */
       loadAccounts: async (forceRefresh = false) => {
         const { accounts } = get();
@@ -25,13 +25,13 @@ export const useAccountsStore = create(
           const d = await res.json();
           if (d.success) set({ accounts: d.accounts, lastFetched: Date.now() });
         } catch {
-          /* تجاهل أخطاء الشبكة — البيانات القديمة تبقى متاحة */
+          /* Ignore network errors — the old data stays available */
         } finally {
           set({ accLoading: false });
         }
       },
 
-      /** تحديث محلي بعد إضافة / تعديل / حذف بدون إعادة جلب */
+      /** Local update after add / edit / delete without refetching */
       setAccounts: (accounts) => set({ accounts, lastFetched: Date.now() }),
     }),
     {

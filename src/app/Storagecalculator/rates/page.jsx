@@ -184,7 +184,7 @@ export default function RatesPage() {
             </div>
           </section>
 
-          {/* SECTION: REEFER STORAGE (مبرّد) */}
+          {/* SECTION: REEFER STORAGE */}
           <section className="bg-slate-900/40 border border-slate-800 rounded-4xl overflow-hidden shadow-2xl shadow-cyan-500/5">
             <div className="p-6 md:p-8">
               <div className="flex items-center gap-4 mb-6">
@@ -253,7 +253,7 @@ export default function RatesPage() {
             </div>
           </section>
 
-          {/* SECTION: DANGEROUS STORAGE (خطر) */}
+          {/* SECTION: DANGEROUS STORAGE */}
           <section className="bg-slate-900/40 border border-slate-800 rounded-4xl overflow-hidden shadow-2xl shadow-red-500/5">
             <div className="p-6 md:p-8">
               <div className="flex items-center gap-4 mb-6">
@@ -499,7 +499,7 @@ export default function RatesPage() {
                   </p>
                 </div>
 
-                {/* LCL Storage - جديد */}
+                {/* LCL Storage - new */}
                 <div className="bg-slate-950/50 p-6 rounded-3xl border border-amber-500/20 hover:border-amber-500/40 transition-colors shadow-lg shadow-amber-500/5">
                   <div className="flex items-center gap-3 mb-4">
                     <Package className="w-5 h-5 text-amber-400" />

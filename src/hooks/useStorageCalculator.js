@@ -264,7 +264,7 @@ export function useStorageCalculator(adminExchangeRate) {
       return;
     }
 
-    // التحقق من تاريخ خروج المشمول
+    // Validate the included-cargo exit date
     if (hasCargoStorage && !cargoExitDate) {
       setError("الرجاء تحديد تاريخ خروج المشمول من الحاوية.");
       return;
@@ -309,7 +309,7 @@ export function useStorageCalculator(adminExchangeRate) {
 
       const daysCalc = maxDays;
 
-      // حساب أيام تخزين المشمول
+      // Calculate included-cargo storage days
       let cargoDays = 0;
       if (hasCargoStorage && cargoExitDate) {
         cargoDays = calculateDaysBetweenDates(cargoExitDate, relDate);

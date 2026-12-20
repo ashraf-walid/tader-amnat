@@ -2,7 +2,7 @@
 
 /**
  * ArabicDatePicker
- * تثبيت: npm install react-datepicker date-fns
+ * Install: npm install react-datepicker date-fns
  */
 
 import DatePicker, { registerLocale } from "react-datepicker";

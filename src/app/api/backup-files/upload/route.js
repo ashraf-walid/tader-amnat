@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 // The guard matches POST /api/data (requireAdmin: owner / admin /
 // employee / accounts_manager) — whoever may upload the trial
 // balance gets his file backed up. It used to be owner/admin only,
-// so accounts_manager uploads (احمد ربيع, from 2026-12-06) saved
+// so accounts_manager uploads (Ahmed Rabie, from 2026-12-06) saved
 // their data while every backup was silently rejected.
 //
 // Ashraf's ruling (2026-12-14): any failure here notifies HIM alone

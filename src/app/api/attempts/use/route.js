@@ -49,7 +49,7 @@ export async function POST(request) {
     //     {
     //       success: false,
     //       error:
-    //         "لقد استنفدت جميع المحاولات المتاحة. يرجى الاتصال بالإدارة لتجديد المحاولات.",
+    //         "You have used up all available attempts. Please contact management to renew your attempts.",
     //       remainingAttempts: 0,
     //     },
     //     { status: 403 },

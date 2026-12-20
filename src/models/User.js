@@ -55,7 +55,7 @@ const UserSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    // آخر فتح لكشف الحساب (يُختم من مسار الرصيد عند فتح العميل حسابه)
+    // Last time the account statement was opened (stamped by the balance route when the client opens his account)
     lastBalanceViewAt: {
       type: Date,
       default: null,

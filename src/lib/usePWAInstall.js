@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 
 /**
- * usePWAInstall — Hook لإدارة تثبيت التطبيق كـ PWA
+ * usePWAInstall — Hook for managing installation of the app as a PWA
  *
- * يُرجع:
- *  - canInstall: boolean — هل يمكن التثبيت الآن؟
- *  - install: function — استدعاء لتشغيل حوار التثبيت
- *  - installed: boolean — هل تم التثبيت للتو؟
- *  - isInstalled: boolean — هل التطبيق مثبّت حالياً (وضع standalone)؟
- *  - isSupported: boolean — هل المتصفح يدعم تثبيت PWA؟
+ * Returns:
+ *  - canInstall: boolean — whether installation is possible now
+ *  - install: function — call to trigger the install prompt
+ *  - installed: boolean — whether it was just installed
+ *  - isInstalled: boolean — whether the app is currently installed (standalone mode)
+ *  - isSupported: boolean — whether the browser supports PWA installation
  */
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);

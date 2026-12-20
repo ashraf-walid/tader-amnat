@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/client/consolidated-balance
- * The client's "الرصيد المجمع": the balance built from accounting-
+ * The client's consolidated balance: the balance built from accounting-
  * approved deposits — the amount appears here automatically, with its
  * date, the moment a deposit is approved — minus the Navis invoices
  * the owner applied as deductions for this company account (uploaded
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * Deposits are recorded per submitting login, while deductions belong
  * to the company account itself, so every login of the office sees
  * the same deducted invoices. The statement opens with the account's
- * opening balance (الرصيد الافتتاحي, set by the owner ashraf only)
+ * opening balance (set by the owner ashraf only)
  * when one is set: final = opening + deposits − deductions. Accounts
  * without one behave exactly as before (opening = 0).
  */

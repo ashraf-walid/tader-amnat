@@ -17,13 +17,13 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request) {
   try {
-    // 🔒 تحقق من صلاحيات المدير
+    // 🔒 Check admin permissions
     const decoded = requireAdmin(request);
     const isOwner = decoded.role === "owner";
     const { searchParams } = new URL(request.url);
     const forceFresh = searchParams.has("t");
 
-    // 1️⃣ محاولة القراءة من الذاكرة (إلا إذا تم طلب تحديث فوري)
+    // 1️⃣ Try reading from memory (unless an immediate refresh was requested)
     const cachedAccounts = forceFresh ? null : cache.get(CacheKeys.ALL_ACCOUNTS);
     if (cachedAccounts !== null) {
       const visible = isOwner ? cachedAccounts : cachedAccounts.filter(a => a.role !== "owner");
@@ -44,7 +44,7 @@ export async function GET(request) {
       );
     }
 
-    // 2️⃣ إذا لم توجد، اقرأ من MongoDB
+    // 2️⃣ If not found, read from MongoDB
     await connectToDatabase();
 
     const users = await User.find({})
@@ -72,7 +72,7 @@ export async function GET(request) {
       hasNotifications: false,
     }));
 
-    // 3️⃣ احسب حالة الإشعارات وتاريخ آخر فاتورة لكل حساب
+    // 3️⃣ Compute the notification status and last invoice date for each account
     const userIds = users.map(u => u._id);
     const [subs, lastCalculations] = await Promise.all([
       PushSubscription.find({ userId: { $in: userIds } }).select('userId').lean(),
@@ -90,7 +90,7 @@ export async function GET(request) {
       acc.lastCalculation = calcDateMap.get(acc.id) || null;
     });
 
-    // 3️⃣ احفظ في الذاكرة لمدة 5 دقائق
+    // 3️⃣ Save in memory for 5 minutes
     cache.set(CacheKeys.ALL_ACCOUNTS, accounts, CacheTTL.ACCOUNTS_LIST);
     console.log("📦 Accounts cached:", accounts.length);
 
@@ -135,7 +135,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    // 🔒 تحقق من صلاحيات المدير
+    // 🔒 Check admin permissions
     const actor = requireUserManagers(request);
     assertActionAllowedDuringImpersonation(actor);
 
@@ -222,7 +222,7 @@ export async function POST(request) {
     console.log("💾 Saving user with officeName:", officeName);
     await newUser.save();
 
-    // 🔥 مسح الـ Cache لأن البيانات تغيرت
+    // 🔥 Clear the Cache because the data changed
     invalidateCache("accounts:");
     console.log("🗑️ Accounts cache invalidated");
 

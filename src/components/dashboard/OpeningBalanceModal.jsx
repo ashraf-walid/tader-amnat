@@ -10,11 +10,11 @@ function fmtMoney(n) {
   });
 }
 
-// ─── الرصيد الافتتاحي للرصيد المجمع — للمالك ashraf فقط ─────────────
-// يُفتح من زر صغير مستقل في صف العميل (Ashraf, 2026-12-15) — لم يعد
-// داخل نافذة «سجل العمليات». الـ API نفسه بيرفض أي حد غير ashraf.
-// بيقرأ القيمة الحالية والاقتراح المحسوب من السيرفر: الاقتراح هو
-// الرقم اللي يخلي «الرصيد المجمع» يطابق رصيد الميزان الحالي فورًا.
+// ─── Opening balance for the consolidated balance — owner ashraf only ─────────────
+// Opened from a small standalone button in the client row (Ashraf, 2026-12-15) — no longer
+// inside the «سجل العمليات» modal. The API itself rejects anyone other than ashraf.
+// Reads the current value and the server-computed suggestion: the suggestion is
+// the figure that makes the «الرصيد المجمع» match the current trial-balance figure immediately.
 function OpeningBalanceEditor({ account }) {
   const accountCode = account?.accountCode ? String(account.accountCode) : "";
   const [loading, setLoading] = useState(true);

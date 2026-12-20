@@ -63,7 +63,7 @@ function CollapsibleBreakdown({ title, items, formatNumber }) {
                 key={i}
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:border-white/[0.08] transition-colors"
               >
-                {/* اسم الشريحة والشارة */}
+                {/* Tier name and badge */}
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-[#f0f2f8]">
                     {item.tierName}
@@ -75,9 +75,9 @@ function CollapsibleBreakdown({ title, items, formatNumber }) {
                   )}
                 </div>
 
-                {/* تفاصيل الأيام والمبلغ */}
+                {/* Day and amount details */}
                 <div className="flex items-center justify-between sm:justify-end gap-3 text-[11px]">
-                  {/* شارة الأيام المنظمة */}
+                  {/* Regulated-days badge */}
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/40 border border-white/[0.05] text-[#8892a4]">
                     <span>
                       من اليوم <strong className="text-white font-mono">{item.fromDay}</strong> إلى <strong className="text-white font-mono">{item.toDay}</strong>
@@ -88,7 +88,7 @@ function CollapsibleBreakdown({ title, items, formatNumber }) {
                     </span>
                   </div>
 
-                  {/* الحسبة والمبلغ */}
+                  {/* Calculation and amount */}
                   <div className="min-w-[75px] text-left">
                     {isGrace ? (
                       <span className="font-mono font-bold text-emerald-400 text-[11px]">$0.00</span>
@@ -175,7 +175,7 @@ export default function ResultSection({
           ))}
         </div>
 
-        {/* نوع البضاعة — يظهر فقط عند الحاجة */}
+        {/* Cargo type — shown only when needed */}
         {(label20 || label40) && (
           <div className="px-5 py-3 border-b border-white/[0.07] flex flex-col gap-1">
             {isMixed && (

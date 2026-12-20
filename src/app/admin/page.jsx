@@ -280,7 +280,7 @@ function AccountForm({ initial, onSubmit, onCancel, onDelete, isSaving, visibleR
     if (!form.username.trim()) e.username = "مطلوب";
     if (!initial && !form.password) e.password = "مطلوب";
     if (form.phone && !/^[0-9+\-\s]{7,15}$/.test(form.phone)) e.phone = "رقم غير صحيح";
-    // if (!form.attempts || form.attempts < 0) e.attempts = "قيمة غير صحيحة";
+    // if (!form.attempts || form.attempts < 0) e.attempts = "Invalid value";
     if (form.accountCode && isNaN(Number(form.accountCode))) e.accountCode = "قيمة غير صحيحة";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -343,8 +343,8 @@ function AccountForm({ initial, onSubmit, onCancel, onDelete, isSaving, visibleR
         </select>
       </Field>
 
-      {/* <Field label="عدد المحاولات المتاحة" icon={Icon.Hash} error={errors.attempts}>
-        <Input type="number" min="0" step="1" value={form.attempts} onChange={set("attempts")} placeholder="5" suffix="محاولة" />
+      {/* <Field label="Available attempts" icon={Icon.Hash} error={errors.attempts}>
+        <Input type="number" min="0" step="1" value={form.attempts} onChange={set("attempts")} placeholder="5" suffix="attempt" />
       </Field> */}
 
       <div className={`flex items-center gap-2.5 mt-1.5 flex-wrap ${onDelete ? "justify-between" : "justify-end"}`}>
@@ -436,7 +436,7 @@ export default function AdminPage() {
   const [ledgerClearing, setLedgerClearing] = useState(false);
   const [ledgerClientCode, setLedgerClientCode] = useState("");
   const [ledgerClearConfirm, setLedgerClearConfirm] = useState("");
-  const [ledgerAccountName, setLedgerAccountName] = useState(null); // null=لم يُبحث, ""=غير موجود, "..."=اسم الحساب
+  const [ledgerAccountName, setLedgerAccountName] = useState(null); // null=not searched yet, ""=not found, "..."=account name
   const [ledgerNameLoading, setLedgerNameLoading] = useState(false);
   const [statsClearing, setStatsClearing] = useState(false);
   const [statsTargetClient, setStatsTargetClient] = useState("");
@@ -589,11 +589,11 @@ export default function AdminPage() {
   const cleanRateInput = (raw) => {
     if (!raw) return "";
     let val = String(raw)
-      .replace(/[\u200B-\u200D\uFEFF\u00A0\u200E\u200F]/g, "") // إزالة الرموز الخفية ورموز اتجاه النص
-      .replace(/\s+/g, "") // إزالة جميع أنواع المسافات
-      .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)) // تحويل الأرقام العربية
-      .replace(/,/g, ".") // تحويل الفاصلة إلى نقطة
-      .replace(/[^0-9.]/g, ""); // حذف أي أحرف أو رموز أخرى
+      .replace(/[\u200B-\u200D\uFEFF\u00A0\u200E\u200F]/g, "") // Remove hidden characters and text-direction marks
+      .replace(/\s+/g, "") // Remove all kinds of whitespace
+      .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)) // Convert Arabic-Indic digits
+      .replace(/,/g, ".") // Convert the comma to a dot
+      .replace(/[^0-9.]/g, ""); // Remove any other characters or symbols
     const parts = val.split(".");
     if (parts.length > 2) {
       val = parts[0] + "." + parts.slice(1).join("");
@@ -657,14 +657,14 @@ export default function AdminPage() {
   /*
   const renewAttempts = async () => {
     const n = Number(newAttempts);
-    if (!n || n < 0) return notify("أدخل رقماً صحيحاً", "error");
+    if (!n || n < 0) return notify("Enter a valid number", "error");
     setIsSaving(true);
     try {
       const res = await fetch(`/api/accounts/${selected.id}/attempts`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attempts: n }) });
       const d = await res.json();
-      if (d.success) { notify(`تم منح ${n} محاولات للمستخدم ${selected.username}`); setModal(null); setNewAttempts(""); fetchAccounts(); }
-      else notify(d.error || "خطأ", "error");
-    } catch { notify("فشل الاتصال", "error"); } finally { setIsSaving(false); }
+      if (d.success) { notify(`Granted ${n} attempts to user ${selected.username}`); setModal(null); setNewAttempts(""); fetchAccounts(); }
+      else notify(d.error || "Error", "error");
+    } catch { notify("Connection failed", "error"); } finally { setIsSaving(false); }
   };
   */
 
@@ -1261,7 +1261,7 @@ export default function AdminPage() {
         {/* ═══ Project Data Tab ═══ */}
         {tab === "data" && (
           <div className="flex flex-col gap-5">
-            {/* ── تصدير قاعدة البيانات — يظهر فقط للمالك ashraf ── */}
+            {/* ── Database export — shown only to the owner ashraf ── */}
             {userRole === "owner" && myUsername === "ashraf" && (
               <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5 flex items-center justify-between gap-4 flex-wrap">
                 <div className="flex items-center gap-3">
@@ -1277,7 +1277,7 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* ── شريط التنقل الفرعي لبيانات المشروع ── */}
+            {/* ── Project-data sub-navigation bar ── */}
             <div className="flex items-center gap-2 p-1.5 bg-slate-900 border border-white/[0.08] rounded-xl overflow-x-auto">
               <button
                 onClick={() => setDataSubTab("backups")}
@@ -1313,15 +1313,15 @@ export default function AdminPage() {
               </button>
             </div>
 
-            {/* 1️⃣ القسم الأول: ملفات النسخ الاحتياطي */}
+            {/* 1️⃣ Section 1: Backup files */}
             {dataSubTab === "backups" && (
               <BackupFilesList userRole={userRole} />
             )}
 
-            {/* 2️⃣ القسم الثاني: سجلات النشاط والأرصدة التاريخية */}
+            {/* 2️⃣ Section 2: Activity logs and historical balances */}
             {dataSubTab === "stats" && (
               <div className="flex flex-col gap-5">
-                {/* ═══ حذف بيانات نشاط العملاء ═══ */}
+                {/* ═══ Delete client activity data ═══ */}
                 <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5 flex flex-col gap-4">
                   <div className="flex items-center justify-between gap-4 flex-wrap pb-3 border-b border-white/5">
                     <div className="flex items-center gap-2.5">
@@ -1334,7 +1334,7 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    {/* تبديل الوضع: حساب محدد أو الجميع */}
+                    {/* Mode toggle: a specific account or everyone */}
                     <div className="flex items-center p-1 bg-slate-950 border border-white/10 rounded-lg">
                       <button
                         onClick={() => setStatsMode("single")}
@@ -1353,7 +1353,7 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* وضع حساب محدد */}
+                  {/* Specific-account mode */}
                   {statsMode === "single" && (() => {
                     const targetObj = accounts.find((a) => a.id === statsTargetClient);
                     const q = statsSearchUser.trim().toLowerCase();
@@ -1380,7 +1380,7 @@ export default function AdminPage() {
                     return (
                       <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl flex flex-col gap-3">
                         <div className="flex items-center gap-2.5 flex-wrap">
-                          {/* حقل البحث لتصفية القائمة */}
+                          {/* Search field to filter the list */}
                           <div className="relative min-w-[160px]">
                             <input
                               type="text"
@@ -1392,7 +1392,7 @@ export default function AdminPage() {
                             <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">🔍</span>
                           </div>
 
-                          {/* قائمة اختيار المستخدم من جميع الفئات */}
+                          {/* User-selection list from all categories */}
                           <select
                             value={statsTargetClient}
                             onChange={(e) => setStatsTargetClient(e.target.value)}
@@ -1406,7 +1406,7 @@ export default function AdminPage() {
                             ))}
                           </select>
 
-                          {/* نوع البيان */}
+                          {/* Data type */}
                           <select
                             value={statsTargetType}
                             onChange={(e) => setStatsTargetType(e.target.value)}
@@ -1450,7 +1450,7 @@ export default function AdminPage() {
                     );
                   })()}
 
-                  {/* وضع الحذف الجماعي */}
+                  {/* Bulk-deletion mode */}
                   {statsMode === "bulk" && (
                     <div className="p-4 bg-red-400/5 border border-red-400/10 rounded-xl flex flex-col gap-3">
                       <div>
@@ -1483,7 +1483,7 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                {/* ═══ حركة الرصيد التاريخية ═══ */}
+                {/* ═══ Historical balance movement ═══ */}
                 <div className="bg-slate-900 rounded-2xl border border-white/[0.08] p-5 flex flex-col gap-4">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-amber-400/[0.12] text-amber-400 flex items-center justify-center">
@@ -1495,7 +1495,7 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* حذف لعميل محدد */}
+                  {/* Delete for a specific client */}
                   {(() => {
                     const hasCode = !!ledgerClientCode.trim();
                     const accountFound = !!(ledgerAccountName && ledgerAccountName.length > 0);
@@ -1541,7 +1541,7 @@ export default function AdminPage() {
                     );
                   })()}
 
-                  {/* حذف لكافة العملاء */}
+                  {/* Delete for all clients */}
                   <div className="p-4 bg-red-400/5 border border-red-400/10 rounded-xl flex items-center justify-between gap-4 flex-wrap">
                     <div className="flex-1 min-w-[200px]">
                       <p className="text-[13px] font-semibold text-red-400 mb-1">مسح سجل كافة العملاء دفعة واحدة</p>
@@ -1556,7 +1556,7 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* 3️⃣ القسم الثالث: العمليات الحساسة (Danger Zone) */}
+            {/* 3️⃣ Section 3: Sensitive operations (Danger Zone) */}
             {dataSubTab === "danger" && (
               <div className="bg-slate-900 rounded-2xl border border-red-500/20 p-5 flex flex-col gap-4">
                 <div className="flex items-center gap-2.5">
@@ -1672,7 +1672,7 @@ export default function AdminPage() {
         </div>
       </Modal>
 
-      {/* مودال تأكيد مسح بيانات النشاط لكافة العملاء */}
+      {/* Confirmation modal for clearing activity data for all clients */}
       <Modal
         open={!!statsClearAllModal}
         onClose={() => setStatsClearAllModal(null)}
@@ -1726,7 +1726,7 @@ export default function AdminPage() {
       </Modal>
       {/* Attempts Modal (Temporarily suspended) */}
       {/*
-      <Modal open={modal === "attempts"} onClose={() => setModal(null)} title="تجديد المحاولات">
+      <Modal open={modal === "attempts"} onClose={() => setModal(null)} title="Renew attempts">
         {selected && (
           <div>
             <div className="bg-blue-400/[0.07] border border-blue-400/20 rounded-[10px] px-4 py-3.5 mb-5 flex justify-between items-center">
@@ -1735,12 +1735,12 @@ export default function AdminPage() {
                 <p className="mt-0.5 m-0"><RoleBadge role={selected.role} /></p>
               </div>
               <div className="text-left">
-                <p className="m-0 text-[11px] text-slate-400">المحاولات الحالية</p>
+                <p className="m-0 text-[11px] text-slate-400">Current attempts</p>
                 <AttemptsBadge attempts={selected.attempts || 0} />
               </div>
             </div>
-            <Field label="عدد المحاولات الجديدة" icon={Icon.Hash}>
-              <Input type="number" min="0" step="1" value={newAttempts} onChange={(e) => setNewAttempts(e.target.value)} placeholder="مثال: 10" suffix="محاولة" />
+            <Field label="New number of attempts" icon={Icon.Hash}>
+              <Input type="number" min="0" step="1" value={newAttempts} onChange={(e) => setNewAttempts(e.target.value)} placeholder="Example: 10" suffix="attempt" />
             </Field>
             <div className="flex gap-1.5 mt-2.5 flex-wrap">
               {[5, 10, 20, 50].map((n) => (
@@ -1752,10 +1752,10 @@ export default function AdminPage() {
               ))}
             </div>
             <div className="flex gap-2.5 justify-end mt-5">
-              <Btn variant="ghost" onClick={() => setModal(null)}>إلغاء</Btn>
+              <Btn variant="ghost" onClick={() => setModal(null)}>Cancel</Btn>
               <Btn variant="success" onClick={renewAttempts} disabled={isSaving || !newAttempts}>
                 {isSaving ? <Spinner /> : <Icon.Check />}
-                {isSaving ? "جاري المنح..." : "منح المحاولات"}
+                {isSaving ? "Granting..." : "Grant attempts"}
               </Btn>
             </div>
           </div>

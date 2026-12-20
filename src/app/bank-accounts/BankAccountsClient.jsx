@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CopyIcon } from "@/components/Icons";
 
-// ─── بيانات الحسابات البنكية: مصدر واحد مشترك مع قائمة بنوك الإيداعات ───
+// ─── Bank account data: a single source shared with the deposits bank list ───
 import { BANK_ACCOUNTS } from "@/lib/bankAccounts";
 
 // ─── Bank Card Component ─────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request) {
   try {
-    // 1. التوثيق والتحقق من هوية المستخدم واستخراج كود الحساب من الـ Token
+    // 1. Authentication, verifying the user's identity, and extracting the account code from the Token
     const decoded = requireAuth(request);
 
     if (!decoded.accountCode) {
@@ -42,19 +42,19 @@ export async function GET(request) {
 
     const clientCodeStr = String(decoded.accountCode);
 
-    // 2. البحث في مجموعة accountdatas عن الحساب الذي يطابق accountCode
-    // أولاً: تطابق تام
+    // 2. Search the accountdatas collection for the account matching accountCode
+    // First: exact match
     let account = await AccountData.findOne({
       accountCode: clientCodeStr,
     }).lean();
 
-    // ثانياً: إذا لم يُعثر على الحساب، البحث بنمط يبدأ بكود العميل ويليه رقم أو رقمين في النهاية
+    // Second: if the account is not found, search by a pattern starting with the client code followed by one or two digits at the end
     if (!account) {
       account = await AccountData.findOne({
         accountCode: { $regex: `^${clientCodeStr}\\d{1,2}$` },
       }).lean();
 
-      // تحديث تلقائي لكود العميل في جدول المستخدمين ليتطابق مع الكود الجديد مستقبلاً
+      // Automatically update the client code in the users table to match the new code going forward
       if (account && (decoded.userId || decoded.id)) {
         const userId = decoded.userId || decoded.id;
         const newCodeNum = Number(account.accountCode);
@@ -72,10 +72,10 @@ export async function GET(request) {
       }
     }
 
-    // ثالثاً: الاتجاه العكسي — كود العميل المسجل أطول من كود الملف برقم أو
-    // رقمين (نفس اتجاه "الأقصر" في مطابقة الربط ثنائية الاتجاه). لا يُقبل
-    // إلا إذا ثبت أنه نفس الحساب: تطابق الاسم الرسمي المخزن للمستخدم مع
-    // اسم الحساب في الملف، أو وجود مرشح وحيد لا بديل له.
+    // Third: the reverse direction — the recorded client code is longer than the file code by one or
+    // two digits (the same "shorter" direction as in two-way link matching). It is accepted
+    // only if it is proven to be the same account: the user's stored official name matching
+    // the account name in the file, or there being a single candidate with no alternative.
     if (!account) {
       const shorterCodes = shorterCodeCandidates(clientCodeStr);
       if (shorterCodes.length) {
@@ -93,7 +93,7 @@ export async function GET(request) {
             userDoc?.linkedAccountName || ""
           );
 
-          // تحديث تلقائي لكود العميل ليطابق كود الشركة الفعلي مستقبلاً
+          // Automatically update the client code to match the company's actual code going forward
           if (account && userId) {
             const newCodeNum = Number(account.accountCode);
             if (!isNaN(newCodeNum)) {
@@ -122,11 +122,11 @@ export async function GET(request) {
       );
     }
 
-    // جلب تاريخ الفترة باستخدام الكود الفعلي للحساب
+    // Fetch the period date using the account's actual code
     const activeCode = account.accountCode || clientCodeStr;
 
-    // ختم "آخر فتح لكشف الحساب" على حساب العميل نفسه — حقل واحد فقط،
-    // يُحدّث في الخلفية وبحد أقصى مرة كل ١٠ دقائق، ولا يُختم أثناء المعاينة
+    // Stamp "last statement opened" on the client's own account — a single field only,
+    // updated in the background at most once every 10 minutes, and never stamped during impersonation
     const viewerId = decoded.userId || decoded.id;
     if (
       viewerId &&
@@ -150,7 +150,7 @@ export async function GET(request) {
 
     const dateRangeSetting = await Settings.findOne({ key: "dateRange" }).lean();
 
-    // 3. إرجاع كافة البيانات المالية والعمليات
+    // 3. Return all financial data and transactions
     return NextResponse.json({
       success: true,
       hasAccountCode: true,

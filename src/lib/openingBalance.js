@@ -1,7 +1,7 @@
 // src/lib/openingBalance.js
 //
-// Pure helpers for the consolidated-balance opening balance (الرصيد
-// الافتتاحي — Ashraf's design, 2026-12-06). The "الرصيد المجمع" only
+// Pure helpers for the consolidated-balance opening balance
+// (Ashraf's design, 2026-12-06). The "الرصيد المجمع" only
 // knows the movements that flowed through this app (confirmed deposits
 // and deducted Navis invoices), while the client's real position in
 // the company's books also includes everything that happened before
@@ -24,7 +24,7 @@ export function roundMoney(n) {
 /**
  * Converts a trial-balance closing balance ({ debit, credit }) to a
  * signed number using the SAME convention as the client's own
- * كشف الحساب page (ClientBalance): debit − credit, where a positive
+ * «كشف الحساب» page (ClientBalance): debit − credit, where a positive
  * result is the client's funds with the company («ليك»). Ashraf
  * confirmed this reading on 2026-12-06: Zain's closing debit of
  * 11.62 is +11.62 — his remaining balance — not −11.62.

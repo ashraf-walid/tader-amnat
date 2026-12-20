@@ -277,7 +277,7 @@ export default function AccountsDashboard() {
         onEditTransaction={editTransaction}
       />
 
-      {/* Opening balance (الرصيد الافتتاحي) — ashraf only, its own
+      {/* Opening balance — ashraf only, its own
           small row button and modal, outside the history popup */}
       {isAshraf && (
         <OpeningBalanceModal

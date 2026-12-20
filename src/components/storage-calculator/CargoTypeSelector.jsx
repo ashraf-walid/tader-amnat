@@ -235,8 +235,8 @@ export default function CargoTypeSelector({
         <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
           <span className="text-amber-400 text-lg leading-none mt-0.5">⚠</span>
           <p className="text-[12px] font-semibold text-amber-400/90 leading-relaxed">
-            الأسعار والحسابات مبنية على درجات الخطورة 3، 4، 5، 8، 9. <br className="hidden md:block"/>
-            يرجى التأكد من درجة تصنيف البضاعة ومطابقتها.
+            Prices and calculations are based on hazard classes 3, 4, 5, 8, 9. <br className="hidden md:block"/>
+            Please verify the cargo's hazard classification and that it matches.
           </p>
         </div>
       </div> */}

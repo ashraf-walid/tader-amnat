@@ -9,7 +9,7 @@ function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-// سجل العمليات — with inline editing of manual transactions.
+// Transaction log — with inline editing of manual transactions.
 // Editing (amount + type) is open with no time limit (Ashraf's final
 // ruling, 2026-12-15, after first considering an 8-hour window).
 // The original date is kept.

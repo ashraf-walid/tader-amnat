@@ -1,17 +1,17 @@
 /**
  * 🔄 Merge base balances (30/06) with new HTML file balances
  * 
- * هذا الملف يحتوي على منطق دمج أرصدة ملف 30/06 الأساسي
- * مع الأرصدة المستخرجة من ملف HTML جديد
+ * This file contains the logic for merging the base 30/06 file balances
+ * with the balances extracted from a new HTML file
  * 
- * ⚠️ ملاحظة مهمة: عند استخدام الدمج، سيتم حذف جميع المعاملات اليدوية القديمة (transactions)
- * والبدء من جديد مع الأرصدة المدمجة فقط.
+ * ⚠️ Important note: when merging is used, all old manual transactions will be deleted
+ * and it starts over with the merged balances only.
  */
 
 import { parseAccountingHTML } from './parser';
 
 /**
- * تحميل ملف الأرصدة الأساسية (30/06) من public folder
+ * Load the base balances file (30/06) from the public folder
  * @returns {Promise<Object>}
  */
 async function loadBaseBalances() {
@@ -33,10 +33,10 @@ async function loadBaseBalances() {
 }
 
 /**
- * دمج رصيدين (جمع جميع الحقول)
- * @param {Object} baseBalance - الرصيد الأساسي من ملف 30/06
- * @param {Object} newBalance - الرصيد الجديد من الملف المرفوع
- * @returns {Object} - الرصيد المدمج
+ * Merge two balances (sum all fields)
+ * @param {Object} baseBalance - the base balance from the 30/06 file
+ * @param {Object} newBalance - the new balance from the uploaded file
+ * @returns {Object} - the merged balance
  */
 function mergeBalanceFields(baseBalance, newBalance) {
   return {
@@ -46,22 +46,22 @@ function mergeBalanceFields(baseBalance, newBalance) {
 }
 
 /**
- * دمج حساب واحد (الأرصدة الأساسية + الأرصدة الجديدة)
- * @param {Object} baseAccount - الحساب من ملف 30/06
- * @param {Object} newAccount - الحساب من الملف الجديد (إذا كان موجوداً)
- * @returns {Object} - الحساب المدمج
+ * Merge a single account (base balances + new balances)
+ * @param {Object} baseAccount - the account from the 30/06 file
+ * @param {Object} newAccount - the account from the new file (if present)
+ * @returns {Object} - the merged account
  */
 function mergeAccount(baseAccount, newAccount) {
-  // إذا لم يكن الحساب موجوداً في الملف الجديد، نستخدم أرصدة 30/06 كما هي
+  // If the account is not in the new file, use the 30/06 balances as they are
   if (!newAccount) {
     console.log(`📌 الحساب ${baseAccount.accountCode} موجود فقط في 30/06، سيتم الاحتفاظ بأرصدته`);
     return { ...baseAccount };
   }
 
-  // دمج الأرصدة (جمع جميع الحقول)
+  // Merge the balances (sum all fields)
   const mergedAccount = {
     accountCode: baseAccount.accountCode,
-    account: baseAccount.account, // نستخدم اسم الحساب من الملف الأساسي
+    account: baseAccount.account, // use the account name from the base file
     openingBalance: mergeBalanceFields(
       baseAccount.openingBalance,
       newAccount.openingBalance
@@ -86,8 +86,8 @@ function mergeAccount(baseAccount, newAccount) {
 }
 
 /**
- * دمج ملف HTML جديد مع الأرصدة الأساسية (30/06)
- * @param {File} htmlFile - ملف HTML الجديد من النظام المحاسبي
+ * Merge a new HTML file with the base balances (30/06)
+ * @param {File} htmlFile - the new HTML file from the accounting system
  * @returns {Promise<{data: Array, dateRange: string, mergeInfo: Object}>}
  */
 export async function mergeHTMLWithBaseBalances(htmlFile) {
@@ -114,7 +114,7 @@ export async function mergeHTMLWithBaseBalances(htmlFile) {
       newAccountsCount: newAccounts.length
     });
 
-    // 3. إنشاء خريطة (Map) للحسابات الجديدة لسهولة البحث
+    // 3. Build a Map of the new accounts for easy lookup
     const newAccountsMap = new Map();
     newAccounts.forEach(account => {
       newAccountsMap.set(account.accountCode, account);
@@ -129,17 +129,17 @@ export async function mergeHTMLWithBaseBalances(htmlFile) {
       const newAccount = newAccountsMap.get(baseAccount.accountCode);
       
       if (newAccount) {
-        // الحساب موجود في كلا الملفين → دمج
+        // Account is in both files → merge
         mergedAccounts.push(mergeAccount(baseAccount, newAccount));
         mergedCount++;
       } else {
-        // الحساب موجود فقط في 30/06 → احتفظ به كما هو
+        // Account is only in 30/06 → keep it as is
         mergedAccounts.push({ ...baseAccount });
         onlyInBaseCount++;
       }
     }
 
-    // 5. إضافة الحسابات الجديدة الموجودة فقط في الملف الجديد (إن وجدت)
+    // 5. Add new accounts that are only in the new file (if any)
     let onlyInNewCount = 0;
     const baseAccountCodes = new Set(baseAccounts.map(acc => acc.accountCode));
     
@@ -151,7 +151,7 @@ export async function mergeHTMLWithBaseBalances(htmlFile) {
       }
     }
 
-    // 6. معلومات الدمج
+    // 6. Merge info
     const mergeInfo = {
       totalAccounts: mergedAccounts.length,
       mergedAccounts: mergedCount,
@@ -179,7 +179,7 @@ export async function mergeHTMLWithBaseBalances(htmlFile) {
 }
 
 /**
- * دالة مساعدة للتحقق من وجود ملف الأرصدة الأساسية
+ * Helper to check whether the base balances file exists
  * @returns {Promise<boolean>}
  */
 export async function checkBaseBalancesExists() {

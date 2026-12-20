@@ -129,7 +129,7 @@ export default function AdvancedOptions({
       >
         <div className="bg-[#111827] border border-white/[0.07] border-t-0 rounded-b-2xl p-5">
 
-          {/* ── Group 3: خدمات الساحة ── */}
+          {/* ── Group 3: Yard services ── */}
           <div className="mb-4">
             <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest uppercase text-[#4a5568] mb-2">
               <span className="w-0.5 h-3.5 bg-[#f0b429] rounded-sm" />
@@ -170,7 +170,7 @@ export default function AdvancedOptions({
                 );
               })}
 
-              {/* ── ساحة الطوارئ per-size ── */}
+              {/* ── Emergency yard, per-size ── */}
               {showDangerYardSection && (
                 <>
                   {canDangerYard20 && (
@@ -211,17 +211,17 @@ export default function AdvancedOptions({
             </div>
           </div>
 
-          {/* فاصل متناسق */}
+          {/* Matching divider */}
           <div className="h-px bg-white/[0.05] my-4" />
 
-          {/* ── Group 1: خدمات المشمول ── */}
+          {/* ── Group 1: Included-cargo services ── */}
           <div className="mb-4">
             <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest uppercase text-[#4a5568] mb-2">
               <span className="w-0.5 h-3.5 bg-[#f0b429] rounded-sm" />
               خدمات المشمول
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {/* تفريغ مشمول */}
+              {/* Included-cargo stripping */}
               <div className="flex gap-1.5 items-stretch">
                 <CheckLabel checked={hasCargoStripping} onChange={() => setHasCargoStripping(!hasCargoStripping)}>
                   <span className="text-[13px] text-[#f0f2f8] flex-1 font-medium">تفريغ مشمول</span>
@@ -231,7 +231,7 @@ export default function AdvancedOptions({
                 )}
               </div>
 
-              {/* أرضيات المشمول */}
+              {/* Included-cargo storage fees */}
               <div className="flex gap-1.5 items-stretch">
                 <CheckLabel checked={hasCargoStorage} onChange={() => setHasCargoStorage(!hasCargoStorage)}>
                   <span className="text-[12px] text-[#f0f2f8] flex-1 font-medium truncate">أرضيات المشمول (تفريغ بالساحة)</span>
@@ -241,7 +241,7 @@ export default function AdvancedOptions({
                 )}
               </div>
 
-              {/* تاريخ خروج المشمول */}
+              {/* Included-cargo exit date */}
               {hasCargoStorage && (
                 <div className="mt-1 p-4 bg-blue-500/5 rounded-xl border border-blue-500/15 md:col-span-2">
                   <label className="block mb-2 text-sm font-semibold text-[#f0f2f8]">تاريخ خروج المشمول من الحاوية</label>
@@ -260,7 +260,7 @@ export default function AdvancedOptions({
             </div>
           </div>
 
-          {/* ── Group 2: نوع الصرف ── */}
+          {/* ── Group 2: Release type ── */}
           <div className="h-px bg-white/[0.05] my-4" />
           <div>
             <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest uppercase text-[#4a5568] mb-2">
@@ -268,7 +268,7 @@ export default function AdvancedOptions({
               نوع الصرف
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {/* صرف يوم عطلة */}
+              {/* Holiday release */}
               <div className="flex gap-1.5 items-stretch">
                 <CheckLabel checked={isHolidayRelease} onChange={() => setIsHolidayRelease(!isHolidayRelease)}>
                   <span className="text-[13px] text-[#f0f2f8] flex-1 font-medium">
@@ -281,7 +281,7 @@ export default function AdvancedOptions({
                 )}
               </div>
 
-              {/* صرف للتخزين الخارجي */}
+              {/* Release to external storage */}
               <div className="flex gap-1.5 items-stretch">
                 <CheckLabel checked={isExternalStorage} onChange={() => setIsExternalStorage(!isExternalStorage)}>
                   <span className="text-[13px] text-[#f0f2f8] flex-1 font-medium">
@@ -291,7 +291,7 @@ export default function AdvancedOptions({
                 </CheckLabel>
               </div>
 
-              {/* التخزين بالمخزن المشترك LCL */}
+              {/* Storage in the shared LCL warehouse */}
               <div className="flex gap-1.5 items-stretch md:col-span-2">
                 <CheckLabel checked={isLCLStorage} onChange={() => setIsLCLStorage(!isLCLStorage)}>
                   <span className="text-[13px] text-[#f0f2f8] flex-1 font-medium">

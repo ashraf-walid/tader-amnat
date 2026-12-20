@@ -61,8 +61,8 @@ export async function POST(request) {
 
     if (!user) {
       // Last resort, only after both direct lookups failed: legacy
-      // accounts stored with a non-canonical username (e.g. فتحى with
-      // alef maksura) whose owner now types the canonical form (فتحي).
+      // accounts stored with a non-canonical username (e.g. Fathy with
+      // alef maksura) whose owner now types the canonical form (Fathi).
       // Scan the (small) users collection comparing canonical forms;
       // accept only an unambiguous single match, and heal the stored
       // username to its canonical form when that form is still free.

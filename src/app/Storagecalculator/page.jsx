@@ -5,7 +5,7 @@ import cache, { CacheKeys, CacheTTL } from "@/lib/cache";
 import { connectToDatabase } from "@/lib/mongodb";
 import Settings from "@/models/Settings";
 
-// ⚡ إجبار Next.js على عدم حفظ هذه الصفحة في cache
+// ⚡ Force Next.js not to cache this page
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
@@ -20,7 +20,7 @@ export default async function Page() {
   try {
     console.log('🔄 [StorageCalc] Loading exchange rate...');
 
-    // 1️⃣ محاولة القراءة من Server Cache أولاً
+    // 1️⃣ Try reading from the Server Cache first
     const cachedRate = cache.get(CacheKeys.EXCHANGE_RATE);
 
     if (cachedRate !== null) {
@@ -29,14 +29,14 @@ export default async function Page() {
     } else {
       console.log("📡 [StorageCalc] Cache miss, reading from MongoDB...");
 
-      // 2️⃣ إذا لم توجد في Cache، اقرأ من MongoDB
+      // 2️⃣ If not found in Cache, read from MongoDB
       await connectToDatabase();
       const rateSetting = await Settings.findOne({ key: "exchangeRate" }).lean();
 
       if (rateSetting?.value) {
         exchangeRate = Number(rateSetting.value);
 
-        // 3️⃣ احفظ في Cache لمدة 24 ساعة
+        // 3️⃣ Save in Cache for 24 hours
         cache.set(CacheKeys.EXCHANGE_RATE, exchangeRate, CacheTTL.EXCHANGE_RATE);
         console.log("📦 [StorageCalc] Exchange rate cached:", exchangeRate);
       } else {

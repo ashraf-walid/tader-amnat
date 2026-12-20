@@ -18,7 +18,7 @@ export async function parseAccountingHTML(file) {
         const doc = parser.parseFromString(htmlText, 'text/html');
 
         // Extract date range from the top of the file
-        // Pattern: خلال الفترة من 2026/6/6 إلى 2026/6/7
+        // Pattern: «خلال الفترة من 2026/6/6 إلى 2026/6/7» (during the period from ... to ...)
         let dateRange = '';
         const bodyText = doc.body.textContent;
         const dateMatch = bodyText.match(/خلال الفترة من\s+([\d\/]+)\s+إلى\s+([\d\/]+)/);

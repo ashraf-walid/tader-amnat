@@ -65,7 +65,7 @@ export async function proxy(req) {
     const role = String(payload.role).toLowerCase();
 
     // ── Admin-only pages (/admin) ──
-    // Accounts management (إدارة الحسابات) opens admin pages like an
+    // Accounts management opens admin pages like an
     // admin; the sensitive tabs inside stay owner-only in the page.
     if (matchesPath(pathname, ADMIN_ONLY_PAGES)) {
       // Exception (Ashraf, 2026-12-05): employees may open the deposits

@@ -162,7 +162,7 @@ export const STORAGE_CONFIG = {
     }
   },
   
-  // Export Containers (الصادر) - Placeholder for expansion
+  // Export Containers - Placeholder for expansion
   EXPORT: {
     TWENTY_FT: {
       FULL: {

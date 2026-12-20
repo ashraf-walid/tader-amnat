@@ -27,7 +27,7 @@ export function calculateDaysBetweenDates(arrivalDate, releaseDate) {
   const arrival = parseDate(arrivalDate);
   const release = parseDate(releaseDate);
 
-  const diffDays = differenceInCalendarDays(release, arrival) + 1; // +1 لتشمل يوم الوصول ويوم الصرف
+  const diffDays = differenceInCalendarDays(release, arrival) + 1; // +1 to include both the arrival day and the release day
 
   return diffDays > 0 ? diffDays : 0;
 }
@@ -168,7 +168,7 @@ export function calculateServiceFee(config, options = {}) {
   const {
     containerCount = 1,
     isDangerous = false,
-    additionalServices = [] // e.g., [{ name: 'ونش 3 طن', rate: 13 }]
+    additionalServices = [] // e.g., [{ name: '3-ton crane', rate: 13 }]
   } = options;
 
   const FIXED_SERVICE_FEE = config?.FIXED_SERVICE_FEE || 0;
@@ -179,7 +179,7 @@ export function calculateServiceFee(config, options = {}) {
 
   const servicesBreakdown = additionalServices.map(service => {
     const finalRate = service.rate * serviceMultiplier;
-    // إذا تم توفير كمية (quantity) للخدمة نستخدمها، وإلا نستخدم عدد الحاويات كافتراضي
+    // If a quantity is provided for the service use it, otherwise default to the container count
     const serviceQty = typeof service.quantity === 'number' ? service.quantity : containerCount;
     const subtotal = finalRate * serviceQty;
 
@@ -218,7 +218,7 @@ export function calculateTaxAndStamps(amountEGP, globalConfig) {
   const vatAmount = amountEGP * vatRate;
   const totalWithTax = amountEGP + vatAmount;
 
-  // التقريب للأعلى دائماً كما طلب المستخدم (500.01 تصبح 501)
+  // Always round up, as the user requested (500.01 becomes 501)
   const finalTotal = Math.ceil(totalWithTax + martyrStamp);
 
   return {
@@ -279,7 +279,7 @@ export function calculateMultiContainerInvoice(arrivalDate, releaseDate, contain
         TIERS: config.TIERS.map((tier, i) => i === 0 ? { ...tier, minDay: 1 } : tier)
       };
     } else if (isLCLStorage) {
-      // LCL: فترة سماح 3 أيام بدلاً من 5
+      // LCL: 3-day grace period instead of 5
       adjustedConfig = {
         ...config,
         GRACE_PERIOD_DAYS: 3,
@@ -344,7 +344,7 @@ export function calculateMultiContainerInvoice(arrivalDate, releaseDate, contain
     // E. Cargo Service Fee
     if (hasCargoService && adjustedConfig.CARGO_SERVICE_FEE) {
       const activeCount = group.cargoServiceCount !== undefined ? group.cargoServiceCount : count;
-      // LCL: نصف السعر لتفريغ المشمول
+      // LCL: half rate for unloading the included cargo
       const cargoServiceRate =
           adjustedConfig.CARGO_SERVICE_FEE *
           (isLCLStorage ? 0.5 : 1) *

@@ -9,12 +9,12 @@ export default function ContainerCountInput({ count, setCount, label }) {
         isSelected ? 'border-[#f0b429]/60 shadow-[0_0_12px_rgba(240,180,41,0.08)]' : 'border-white/[0.12]'
       }`}
     >
-      {/* 1. العنوان في اليمين */}
+      {/* 1. Title on the right */}
       <div className="px-3.5 h-full flex items-center text-xs font-bold text-slate-200 border-l border-white/[0.08] bg-white/[0.02] shrink-0 select-none">
         {label}
       </div>
 
-      {/* 2. زر الزيادة [+] مباشرة بعد العنوان */}
+      {/* 2. Increment button [+] immediately after the title */}
       <button
         type="button"
         aria-label={`زيادة ${label}`}
@@ -24,14 +24,14 @@ export default function ContainerCountInput({ count, setCount, label }) {
         +
       </button>
 
-      {/* 3. عدد الحاويات في المنتصف */}
+      {/* 3. Container count in the middle */}
       <div className="flex-1 text-center text-lg font-extrabold select-none transition-colors">
         <span className={isSelected ? 'text-[#f0b429]' : 'text-[#f0f2f8]'}>
           {count}
         </span>
       </div>
 
-      {/* 4. زر النقص [−] في اليسار */}
+      {/* 4. Decrement button [−] on the left */}
       <button
         type="button"
         aria-label={`إنقاص ${label}`}
