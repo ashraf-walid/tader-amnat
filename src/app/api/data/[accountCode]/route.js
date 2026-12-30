@@ -109,6 +109,21 @@ export async function PATCH(request, { params }) {
         desiredNumber > 0
       ) {
         await shiftAmanahNumbersFrom(batchId, desiredNumber);
+        // The shift also moved this account's other amanat in the
+        // database, but stampedTransactions was built from the
+        // pre-shift copy and is about to overwrite them — apply the
+        // same shift here so the overwrite cannot undo it.
+        for (const t of stampedTransactions) {
+          if (
+            t !== deductionsToStamp[0] &&
+            t.type === "deduction" &&
+            t.amanahBatch === batchId &&
+            typeof t.amanahNumber === "number" &&
+            t.amanahNumber >= desiredNumber
+          ) {
+            t.amanahNumber += 1;
+          }
+        }
         deductionsToStamp[0].amanahNumber = desiredNumber;
         deductionsToStamp[0].amanahDate = dateKey;
         deductionsToStamp[0].amanahBatch = batchId;
