@@ -698,10 +698,7 @@ export function useAccountData() {
       const response = await fetch(`/api/data/${accountToUpdate.accountCode}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transactions: newTransactions,
-          amanahNumber: desiredAmanahNumber || undefined,
-        }),
+        body: JSON.stringify({ transactions: newTransactions }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success) {
