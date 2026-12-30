@@ -175,19 +175,34 @@ export async function PATCH(request) {
     const accounts = await AccountData.find({
       "transactions.amanahNumber": { $exists: true },
     });
+    const normalizeCode = (code) =>
+      String(code || "").trim().replace(/^0+(?=\d)/, "");
     let source = null;
+    const sameNumber = [];
     for (const account of accounts) {
-      if (String(account.accountCode || "") !== accountCode) continue;
       for (const t of account.transactions || []) {
         if (t.type !== "deduction" || t.amanahNumber !== fromNumber) continue;
+        sameNumber.push({ account, transaction: t });
+        if (normalizeCode(account.accountCode) !== normalizeCode(accountCode)) continue;
         if (!source || t.amanahBatch === currentBatchId) {
           source = { account, transaction: t };
         }
       }
     }
+    // The number alone identifies an amanah within its batch. If the
+    // account code the page sent does not match the stored one
+    // (formatting differences between the uploaded file and the
+    // database copy) but exactly one amanah carries this number,
+    // that is unambiguously the one being edited.
+    if (!source && sameNumber.length === 1) {
+      source = sameNumber[0];
+    }
     if (!source) {
       return NextResponse.json(
-        { success: false, error: "الأمانة غير موجودة" },
+        {
+          success: false,
+          error: `الأمانة رقم ${fromNumber} غير موجودة على الحساب ${accountCode} — اضغط «تحديث من السيرفر» وحاول تاني`,
+        },
         { status: 404 },
       );
     }
