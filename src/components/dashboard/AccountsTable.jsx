@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { formatLargeNumber, getFullNumberTooltip } from "@/lib/formatUtils";
 import { isAccountExcluded } from "@/lib/excludedAccounts";
-import { amanahNumbersOf } from "@/lib/amanahNumber";
+import { expandAmanahRows } from "@/lib/amanahNumber";
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -19,6 +19,7 @@ function cn(...inputs) {
 // stable (see page.js / usePendingChanges).
 const AccountRow = memo(function AccountRow({
   item,
+  amanahNumber,
   accountKey,
   pending,
   updateManualValue,
@@ -64,10 +65,9 @@ const AccountRow = memo(function AccountRow({
     (historyDeduction + deduction);
   const hasChanges = addition > 0 || deduction > 0;
   const transactionCount = (item.transactions || []).length;
-  // Amanah numbers: blank until a deduction is saved on this account,
-  // then 1, 2, 3, … in sequence; a second deduction adds its number
-  // beside the first.
-  const amanahNumbers = amanahNumbersOf(item.transactions);
+  // One amanah number per row (Ashraf, 2026-12-30): an account
+  // deducted twice appears twice, once at each number's place in
+  // the sequence — see expandAmanahRows.
 
   return (
     <tr
@@ -167,9 +167,9 @@ const AccountRow = memo(function AccountRow({
       </td>
 
       <td className="px-4 py-4 text-center font-mono text-sm whitespace-nowrap">
-        {amanahNumbers.length > 0 ? (
+        {amanahNumber ? (
           <span className="px-2 py-0.5 rounded bg-amber-900/20 text-amber-400 font-bold">
-            {amanahNumbers.join("، ")}
+            {amanahNumber}
           </span>
         ) : (
           <span className="text-slate-700">—</span>
@@ -325,13 +325,14 @@ export default memo(function AccountsTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-800">
-          {filteredData.map((item, idx) => {
+          {expandAmanahRows(filteredData).map(({ item, amanahNumber }, idx) => {
             const accountKey =
               item.accountCode || item._id || item.account || idx;
             return (
               <AccountRow
-                key={accountKey}
+                key={`${accountKey}:${amanahNumber ?? "none"}`}
                 item={item}
+                amanahNumber={amanahNumber}
                 accountKey={accountKey}
                 pending={pendingChanges[accountKey] || EMPTY_PENDING}
                 updateManualValue={updateManualValue}

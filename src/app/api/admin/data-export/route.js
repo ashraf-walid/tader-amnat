@@ -16,6 +16,7 @@ import PushSubscription from "@/models/PushSubscription";
 import InvoiceDeduction from "@/models/InvoiceDeduction";
 import OpeningBalance from "@/models/OpeningBalance";
 import OwnerFile from "@/models/OwnerFile";
+import AmanahStatement from "@/models/AmanahStatement";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ const COLLECTIONS = [
   // Ashraf's private files/texts: metadata + note text travel in the
   // export; file bytes stay in Blob (same as filebackups above).
   ["ownerfiles", OwnerFile],
+  ["amanahstatements", AmanahStatement],
 ];
 
 // Binary payloads (deposit receipt images) travel as base64 markers so

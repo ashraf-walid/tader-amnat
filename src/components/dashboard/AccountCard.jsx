@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { formatLargeNumber, getFullNumberTooltip } from "@/lib/formatUtils";
 import { isAccountExcluded } from "@/lib/excludedAccounts";
-import { amanahNumbersOf } from "@/lib/amanahNumber";
+import { expandAmanahRows } from "@/lib/amanahNumber";
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -17,6 +17,7 @@ function cn(...inputs) {
 // other card. Props stay stable for untouched accounts.
 const AccountCardItem = memo(function AccountCardItem({
   item,
+  amanahNumber,
   pending,
   updateManualValue,
   commitChanges,
@@ -61,7 +62,6 @@ const AccountCardItem = memo(function AccountCardItem({
     (historyDeduction + deduction);
   const hasChanges = addition > 0 || deduction > 0;
   const transactionCount = (item.transactions || []).length;
-  const amanahNumbers = amanahNumbersOf(item.transactions);
 
   return (
     <div
@@ -121,9 +121,9 @@ const AccountCardItem = memo(function AccountCardItem({
           >
             سحب: -{formatLargeNumber(movementCredit)}
           </span>
-          {amanahNumbers.length > 0 && (
+          {amanahNumber && (
             <span className="text-[9px] font-bold px-1.5 py-0.5 bg-amber-900/10 text-amber-400 rounded border border-amber-900/20">
-              رقم الأمانة: {amanahNumbers.join("، ")}
+              رقم الأمانة: {amanahNumber}
             </span>
           )}
         </div>
@@ -256,10 +256,11 @@ export default memo(function AccountCard({
 }) {
   return (
     <div className="md:hidden divide-y divide-slate-800">
-      {filteredData.map((item, idx) => (
+      {expandAmanahRows(filteredData).map(({ item, amanahNumber }, idx) => (
         <AccountCardItem
-          key={item.accountCode || item._id || item.account || idx}
+          key={`${item.accountCode || item._id || item.account || idx}:${amanahNumber ?? "none"}`}
           item={item}
+          amanahNumber={amanahNumber}
           pending={pendingChanges[item.accountCode] || EMPTY_PENDING}
           updateManualValue={updateManualValue}
           commitChanges={commitChanges}

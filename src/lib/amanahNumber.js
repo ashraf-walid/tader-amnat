@@ -30,6 +30,36 @@ export function amanahNumbersOf(transactions) {
     .filter((n) => typeof n === "number" && n > 0);
 }
 
+/**
+ * Display rows for the accounts list (Ashraf, 2026-12-30): amanah
+ * number takes priority in the ordering, largest number on top:
+ * amanah 2 sits above amanah 1, and each new amanah lands at the
+ * very top (Ashraf, 2026-12-30 evening). An account with amanah
+ * numbers appears once per number — never two numbers in one row —
+ * at that number's place in the sequence, with the same balance on
+ * every appearance. Accounts without a number follow, in their
+ * original order. Returns [{ item, amanahNumber }] with
+ * amanahNumber null for unnumbered accounts. Display only: the
+ * accounts themselves are not duplicated anywhere else, so totals
+ * and counts still see each account once.
+ */
+export function expandAmanahRows(accounts) {
+  const numbered = [];
+  const unnumbered = [];
+  for (const item of accounts || []) {
+    const numbers = amanahNumbersOf(item.transactions);
+    if (numbers.length === 0) {
+      unnumbered.push({ item, amanahNumber: null });
+    } else {
+      for (const amanahNumber of numbers) {
+        numbered.push({ item, amanahNumber });
+      }
+    }
+  }
+  numbered.sort((a, b) => b.amanahNumber - a.amanahNumber);
+  return [...numbered, ...unnumbered];
+}
+
 const transactionKey = (t) => {
   const time = new Date(t?.date).getTime();
   return `${t?.type}|${Number(t?.amount) || 0}|${Number.isNaN(time) ? "" : time}`;

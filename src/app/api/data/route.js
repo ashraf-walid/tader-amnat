@@ -16,6 +16,7 @@ import {
   currentAmanahBatchId,
   ensureAmanahInitialized,
 } from "@/lib/amanahCounter";
+import { archiveCurrentStatement } from "@/lib/amanahStatement";
 
 export const dynamic = "force-dynamic";
 
@@ -204,6 +205,19 @@ export async function POST(request) {
 
     // ⚠️ Check the clear-transactions flag (when merging with 30/06 balances)
     const shouldClearTransactions = clearTransactions;
+
+    // Archive the outgoing file's amanat statement before its
+    // transactions are cleared, so كشف الأمانات for that day stays
+    // printable after the new file replaces it (Ashraf, 2026-12-30).
+    // Best-effort: a failed archive must not block the daily upload,
+    // but it is logged loudly rather than silently.
+    if (shouldClearTransactions) {
+      try {
+        await archiveCurrentStatement();
+      } catch (archiveErr) {
+        console.error("Failed to archive amanat statement:", archiveErr);
+      }
+    }
     
     console.log("🔍 POST /api/data - clearTransactions flag:", shouldClearTransactions);
     console.log("🔍 POST /api/data - body structure:", {

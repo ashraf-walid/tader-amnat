@@ -91,6 +91,7 @@ const NAV_ITEMS = [
   { href: '/admin/deposits', label: 'الإيداعات المرفوعة', icon: NavBankIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'accounts_manager'] },
   { href: '/admin/invoice-deductions', label: 'خصم فواتير Navis', icon: NavFileTextIcon, exactMatch: true, roles: ['owner'], ashrafOnly: true },
   { href: '/admin/my-files', label: 'ملفاتي الخاصة', icon: NavFileTextIcon, exactMatch: true, roles: ['owner'], ashrafOnly: true },
+  { href: '/admin/amanah-statement', label: 'كشف الأمانات', icon: NavFileTextIcon, exactMatch: true, roles: ['owner', 'admin', 'employee', 'accounts_manager'] },
   { href: '/client/balance', label: 'رصيد الحساب', icon: NavChartIcon, exactMatch: true, roles: ['owner', 'client'] },
   { href: '/client/deposits', label: 'أرسل إيداع', icon: NavBankIcon, exactMatch: true, roles: ['client'] },
   { href: '/client/declaration', label: 'الإقرار الورقي', icon: NavFileTextIcon, exactMatch: true, roles: ['client'], declaration: true },

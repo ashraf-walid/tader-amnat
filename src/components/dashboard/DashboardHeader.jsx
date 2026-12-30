@@ -28,9 +28,33 @@ export default function DashboardHeader({
   const [selectedTargetDate, setSelectedTargetDate] = useState(null);
   const [isDeletingDate, setIsDeletingDate] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [exchangeRate, setExchangeRate] = useState(null);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Today's exchange rate beside the page title (Ashraf,
+  // 2026-12-30). One rate for the whole app — the same Settings
+  // value the storage calculator and the CBE cron use — read from
+  // /api/settings, never a second copy. If the fetch fails the
+  // badge simply does not appear; the page is unaffected.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((result) => {
+        if (!cancelled && result?.success && Number(result.exchangeRate) > 0) {
+          setExchangeRate({
+            rate: Number(result.exchangeRate),
+            updatedAt: result.updatedAt || null,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Delete transactions for a specific date
@@ -153,9 +177,30 @@ export default function DashboardHeader({
   return (
     <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 animate-in">
       <div>
-        <h1 className="text-xl sm:text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-blue-400 to-indigo-400">
-          أمانات | تحليل حسابات العملاء
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-xl sm:text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-blue-400 to-indigo-400">
+            أمانات | تحليل حسابات العملاء
+          </h1>
+          {exchangeRate && (
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-900/30 text-sm font-bold whitespace-nowrap"
+              title={
+                exchangeRate.updatedAt
+                  ? `آخر تحديث: ${new Date(exchangeRate.updatedAt).toLocaleString("ar-EG")}`
+                  : undefined
+              }
+            >
+              <span className="text-slate-400">سعر الصرف اليوم:</span>
+              <span className="font-mono text-amber-400">
+                {exchangeRate.rate.toLocaleString("en-US", {
+                  minimumFractionDigits: 4,
+                  maximumFractionDigits: 4,
+                })}
+              </span>
+              <span className="text-slate-500 text-xs">ج.م/$</span>
+            </span>
+          )}
+        </div>
         {dateRange && (
           <p className="text-slate-300 font-medium mt-1">
             {dateRange}
