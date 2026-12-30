@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Search, ShieldOff } from "lucide-react";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SearchBar from "@/components/dashboard/SearchBar";
@@ -55,12 +55,15 @@ export default function AccountsDashboard() {
   const [toggleTarget, setToggleTarget] = useState(null);
   const [toggleBusy, setToggleBusy] = useState(false);
 
-  const handleToggleExclude = (account) => {
-    setToggleTarget({
-      account,
-      excluded: isAccountExcluded(account, excludedAccounts),
-    });
-  };
+  const handleToggleExclude = useCallback(
+    (account) => {
+      setToggleTarget({
+        account,
+        excluded: isAccountExcluded(account, excludedAccounts),
+      });
+    },
+    [excludedAccounts],
+  );
 
   const confirmToggleExclude = async () => {
     if (!toggleTarget) return;
@@ -111,23 +114,48 @@ export default function AccountsDashboard() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isExcludedOpen, setIsExcludedOpen] = useState(false);
 
-  // Commit changes
-  const commitChanges = async (accountCode) => {
-    const changes = pendingChanges[accountCode];
-    if (!changes) return;
+  // Commit changes. Stable identity (latest values read through refs)
+  // so memoized account rows do not all re-render on every keystroke
+  // in an amount field.
+  const commitRef = useRef(null);
+  useEffect(() => {
+    commitRef.current = { pendingChanges, data, commitTransactionChanges };
+  });
+  const commitChanges = useCallback(
+    async (accountCode) => {
+      const { pendingChanges, data, commitTransactionChanges } =
+        commitRef.current;
+      const changes = pendingChanges[accountCode];
+      if (!changes) return;
 
-    await commitTransactionChanges(accountCode, data, changes);
-    clearPendingChanges(accountCode);
-  };
+      await commitTransactionChanges(accountCode, data, changes);
+      clearPendingChanges(accountCode);
+    },
+    [clearPendingChanges],
+  );
 
-  // Filtered data
-  const filteredData = data;
+  // Render only the view that fits the screen. Rendering both the
+  // desktop table and the mobile cards (one hidden by CSS) doubled
+  // the rows, inputs and layout work on every render — a real cost
+  // on a weak device. md breakpoint = 768px, same as the CSS classes.
+  const [isDesktop, setIsDesktop] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const apply = () => setIsDesktop(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
 
   // Excluded accounts never appear in the main client accounts list —
   // they live only inside the exclusion management module. The data
   // itself is untouched (still stored locally and searchable there).
-  const visibleData = filteredData.filter(
-    (acc) => !isAccountExcluded(acc, excludedAccounts)
+  // Memoized so typing in search (before the debounce fires) does not
+  // hand the table a new array and re-render every row.
+  const visibleData = useMemo(
+    () =>
+      data.filter((acc) => !isAccountExcluded(acc, excludedAccounts)),
+    [data, excludedAccounts],
   );
 
   return (
@@ -213,35 +241,37 @@ export default function AccountsDashboard() {
                 filteredData={visibleData}
               />
 
-              {/* Desktop Table View */}
-              <AccountsTable
-                filteredData={visibleData}
-                pendingChanges={pendingChanges}
-                updateManualValue={updateManualValue}
-                commitChanges={commitChanges}
-                setSelectedAccount={setSelectedAccount}
-                setIsHistoryOpen={setIsHistoryOpen}
-                isOwner={isOwner}
-                isAshraf={isAshraf}
-                onOpenOpeningBalance={setOpeningBalanceAccount}
-                excludedAccounts={excludedAccounts}
-                onToggleExclude={handleToggleExclude}
-              />
-
-              {/* Mobile Card View */}
-              <AccountCard
-                filteredData={visibleData}
-                pendingChanges={pendingChanges}
-                updateManualValue={updateManualValue}
-                commitChanges={commitChanges}
-                setSelectedAccount={setSelectedAccount}
-                setIsHistoryOpen={setIsHistoryOpen}
-                isOwner={isOwner}
-                isAshraf={isAshraf}
-                onOpenOpeningBalance={setOpeningBalanceAccount}
-                excludedAccounts={excludedAccounts}
-                onToggleExclude={handleToggleExclude}
-              />
+              {/* Desktop table OR mobile cards — only the one that
+                  fits the screen is rendered (see isDesktop above) */}
+              {isDesktop ? (
+                <AccountsTable
+                  filteredData={visibleData}
+                  pendingChanges={pendingChanges}
+                  updateManualValue={updateManualValue}
+                  commitChanges={commitChanges}
+                  setSelectedAccount={setSelectedAccount}
+                  setIsHistoryOpen={setIsHistoryOpen}
+                  isOwner={isOwner}
+                  isAshraf={isAshraf}
+                  onOpenOpeningBalance={setOpeningBalanceAccount}
+                  excludedAccounts={excludedAccounts}
+                  onToggleExclude={handleToggleExclude}
+                />
+              ) : (
+                <AccountCard
+                  filteredData={visibleData}
+                  pendingChanges={pendingChanges}
+                  updateManualValue={updateManualValue}
+                  commitChanges={commitChanges}
+                  setSelectedAccount={setSelectedAccount}
+                  setIsHistoryOpen={setIsHistoryOpen}
+                  isOwner={isOwner}
+                  isAshraf={isAshraf}
+                  onOpenOpeningBalance={setOpeningBalanceAccount}
+                  excludedAccounts={excludedAccounts}
+                  onToggleExclude={handleToggleExclude}
+                />
+              )}
 
               {/* No Search Results */}
               {visibleData.length === 0 && search && (

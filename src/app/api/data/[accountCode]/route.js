@@ -5,6 +5,11 @@ import { requireAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth
 import { diffTransactions, logActivity, logBalanceChange } from "@/lib/activityLog";
 import { invalidateCache } from "@/lib/cache";
 import { calculateNetBalance, sendBalanceNotification } from "@/lib/balanceNotification";
+import {
+  reserveAmanahNumbers,
+  currentAmanahBatchId,
+} from "@/lib/amanahCounter";
+import { amanahDateKey } from "@/lib/amanahNumber";
 
 export const dynamic = "force-dynamic";
 
@@ -66,11 +71,41 @@ export async function PATCH(request, { params }) {
       );
     }
     const oldBal = calculateNetBalance(existingAccount);
-    const { transactions: stampedTransactions, added, removed } = diffTransactions(
+    const {
+      transactions: stampedTransactions,
+      added,
+      addedTransactions,
+      removed,
+    } = diffTransactions(
       existingAccount.transactions,
       transactions,
       actor.username,
     );
+
+    // Amanah number: every NEW manual deduction takes the next number
+    // in the current uploaded file's sequence (1, 2, 3, …) — each new
+    // daily file starts a new batch and a new statement from 1.
+    // Assigned here, on the server, from an atomic per-batch counter
+    // — never on the client — so two devices saving at the same
+    // moment cannot take the same number. An edited deduction keeps
+    // the number and batch it already carries; only deductions
+    // without a number are stamped, into the current batch.
+    const deductionsToStamp = addedTransactions.filter(
+      (t) => t.type === "deduction" && !t.amanahNumber,
+    );
+    if (deductionsToStamp.length > 0) {
+      const dateKey = amanahDateKey();
+      const batchId = await currentAmanahBatchId();
+      const firstNumber = await reserveAmanahNumbers(
+        deductionsToStamp.length,
+        batchId,
+      );
+      deductionsToStamp.forEach((t, i) => {
+        t.amanahNumber = firstNumber + i;
+        t.amanahDate = dateKey;
+        t.amanahBatch = batchId;
+      });
+    }
 
     // Update only the transactions field for this specific account
     const updatedAccount = await AccountData.findOneAndUpdate(

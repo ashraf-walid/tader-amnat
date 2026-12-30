@@ -162,6 +162,10 @@ export default function DashboardHeader({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-4 mt-2">
+          {/* Hidden at Ashraf's request (2026-12-30): the local-storage
+              sync status and last-updated line are not needed for now.
+              Kept commented out, not deleted, so they can come back
+              exactly as they were if he asks for them later.
           <div className="flex items-center gap-2 max-sm:hidden">
             <div
               className={cn(
@@ -181,6 +185,7 @@ export default function DashboardHeader({
               آخر تحديث: {lastUpdated}
             </span>
           )}
+          */}
 
           {errorStatus && (
             <button

@@ -11,6 +11,11 @@ import {
   partitionAccounts,
   sanitizeExcludedList,
 } from "@/lib/excludedAccounts";
+import {
+  startNewAmanahBatch,
+  currentAmanahBatchId,
+  ensureAmanahInitialized,
+} from "@/lib/amanahCounter";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +23,18 @@ export async function GET(request) {
   try {
     requireAdmin(request);
     await connectToDatabase();
+
+    // Number any deductions made on the current file before the
+    // amanah feature shipped, in the order they were made, so the
+    // column and today's statement are complete on first fetch.
+    // Runs once per batch; afterwards this is one cheap lookup.
+    try {
+      await ensureAmanahInitialized(await currentAmanahBatchId());
+    } catch (err) {
+      // Never let numbering block the data fetch itself; the next
+      // fetch or deduction save retries initialization.
+      console.error("Amanah initialization failed:", err);
+    }
 
     // fetch all data
     const [data, dateRangeSetting] = await Promise.all([
@@ -216,6 +233,13 @@ export async function POST(request) {
     await AccountData.deleteMany({});
     if (dataToSave && dataToSave.length > 0) {
       await AccountData.insertMany(dataToSave);
+    }
+
+    // A new daily file is worked from scratch with a new amanat
+    // statement: start a new amanah batch so the sequence restarts
+    // from 1 for this file's accounts (also on a same-day re-upload).
+    if (shouldClearTransactions) {
+      await startNewAmanahBatch(dateRange);
     }
 
     await logActivity(actor, "data.upload", {

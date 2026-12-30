@@ -48,6 +48,18 @@ export function useSearch(allAccounts, setData) {
     return [...variants];
   }, [debouncedSearch]);
 
+  // Normalized name/code per account, computed once when the data
+  // changes — not re-normalized for every account on every search.
+  const searchIndex = useMemo(
+    () =>
+      allAccounts.map((account) => ({
+        account,
+        name: normalizeArabicText(account.account || ''),
+        code: normalizeArabicText(account.accountCode || ''),
+      })),
+    [allAccounts],
+  );
+
   // 🔍 Search and filter locally when changing the search or filter
   useEffect(() => {
     const performLocalSearch = () => {
@@ -55,15 +67,12 @@ export function useSearch(allAccounts, setData) {
 
       // Apply search filter (in-memory)
       if (queryVariants.length > 0) {
-        results = results.filter((account) => {
-          const normalizedAccountName = normalizeArabicText(account.account || '');
-          const normalizedAccountCode = normalizeArabicText(account.accountCode || '');
-          return queryVariants.some(
-            (q) =>
-              normalizedAccountName.includes(q) ||
-              normalizedAccountCode.includes(q)
-          );
-        });
+        results = searchIndex
+          .filter(
+            ({ name, code }) =>
+              queryVariants.some((q) => name.includes(q) || code.includes(q)),
+          )
+          .map(({ account }) => account);
       }
 
       // Apply transactions only filter
@@ -102,6 +111,7 @@ export function useSearch(allAccounts, setData) {
     isTransactionsOnlyActive,
     isNegativeOnlyActive,
     allAccounts,
+    searchIndex,
     setData,
   ]);
 

@@ -86,13 +86,32 @@ export function diffTransactions(oldTransactions = [], newTransactions = [], act
   const added = [];
   const transactions = newTransactions.map((t) => {
     const match = unmatched.get(transactionKey(t))?.shift();
-    if (match) return { ...t, createdBy: match.createdBy ?? t.createdBy };
-    added.push(t);
-    return { ...t, createdBy: actorName };
+    if (match) {
+      // Kept transaction: the server's stamps win over a stale local
+      // copy, so an amanah number assigned on another device is never
+      // wiped by this save.
+      return {
+        ...t,
+        createdBy: match.createdBy ?? t.createdBy,
+        amanahNumber: match.amanahNumber ?? t.amanahNumber,
+        amanahDate: match.amanahDate ?? t.amanahDate,
+        amanahBatch: match.amanahBatch ?? t.amanahBatch,
+      };
+    }
+    const stamped = { ...t, createdBy: actorName };
+    added.push(stamped);
+    return stamped;
   });
 
   const removed = [...unmatched.values()].flat();
   const summarize = (list) => list.map((t) => ({ type: t.type, amount: Number(t.amount) || 0 }));
 
-  return { transactions, added: summarize(added), removed: summarize(removed) };
+  return {
+    transactions,
+    added: summarize(added),
+    // Full added transactions (references into `transactions`), so the
+    // caller can stamp amanah numbers on new deductions in place.
+    addedTransactions: added,
+    removed: summarize(removed),
+  };
 }

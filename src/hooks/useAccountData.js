@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   isDBEmpty,
   getAllAccounts,
@@ -15,6 +15,7 @@ import {
 import { parseAccountingHTML } from "@/lib/parser";
 import { mergeHTMLWithBaseBalances, checkBaseBalancesExists } from "@/lib/mergeBalances";
 import { partitionAccounts } from "@/lib/excludedAccounts";
+import { mergeServerStamps } from "@/lib/amanahNumber";
 
 export function useAccountData() {
   const [allAccounts, setAllAccounts] = useState([]);
@@ -26,6 +27,13 @@ export function useAccountData() {
   const [isDragging, setIsDragging] = useState(false);
   // Owner-managed list of accounts excluded from database upload
   const [excludedAccounts, setExcludedAccounts] = useState([]);
+  // Latest accounts, for background-save callbacks that must merge
+  // server stamps (amanah number) into whatever is on screen when the
+  // response lands, not into the snapshot from when Save was pressed.
+  const allAccountsRef = useRef([]);
+  useEffect(() => {
+    allAccountsRef.current = allAccounts;
+  }, [allAccounts]);
 
   // Fetch the exclusion list (fresh copy; used before every upload)
   const fetchExcludedAccounts = useCallback(async () => {
@@ -598,6 +606,37 @@ export function useAccountData() {
               `✅ تمت مزامنة الحساب ${accountToUpdate.accountCode} مع MongoDB بنجاح`,
             );
             await setLastSyncTimestamp(Date.now());
+            // The server stamps the amanah number on a new deduction;
+            // merge its stamps into the current local copy so the
+            // number appears in its column right after saving, and
+            // persist the merged copy to IndexedDB.
+            const serverTransactions = result.account?.transactions;
+            if (Array.isArray(serverTransactions)) {
+              const current = allAccountsRef.current.find(
+                (item) => getAccountKey(item) === accountIdentifier,
+              );
+              if (current) {
+                const merged = mergeServerStamps(
+                  current.transactions || [],
+                  serverTransactions,
+                );
+                if (merged !== current.transactions) {
+                  const applyMerged = (prev) =>
+                    prev.map((item) =>
+                      getAccountKey(item) === accountIdentifier
+                        ? { ...item, transactions: merged }
+                        : item,
+                    );
+                  setAllAccounts(applyMerged);
+                  setData(applyMerged);
+                  await updateTransactions(
+                    accountToUpdate.accountCode,
+                    merged,
+                    accountToUpdate.account,
+                  );
+                }
+              }
+            }
           } else {
             console.error(
               `⚠️ فشلت مزامنة الحساب ${accountToUpdate.accountCode}:`,
@@ -634,6 +673,7 @@ export function useAccountData() {
       i === index ? { ...t, amount: changes.amount, type: changes.type } : t,
     );
 
+    let savedTransactions = newTransactions;
     try {
       const response = await fetch(`/api/data/${accountToUpdate.accountCode}`, {
         method: "PATCH",
@@ -647,25 +687,31 @@ export function useAccountData() {
           error: result.error || "رفض الخادم حفظ التعديل",
         };
       }
+      // The server's copy carries its stamps — an amanah number when
+      // the edit turned an addition into a deduction, the original
+      // number when a deduction's amount was corrected.
+      if (Array.isArray(result.account?.transactions)) {
+        savedTransactions = result.account.transactions;
+      }
     } catch {
       return { success: false, error: "حدث خطأ في الاتصال بالخادم" };
     }
 
     await updateTransactions(
       accountToUpdate.accountCode,
-      newTransactions,
+      savedTransactions,
       accountToUpdate.account,
     );
     const applyEdit = (prev) =>
       prev.map((item) =>
         getAccountKey(item) === getAccountKey(accountToUpdate)
-          ? { ...item, transactions: newTransactions }
+          ? { ...item, transactions: savedTransactions }
           : item,
       );
     setAllAccounts(applyEdit);
     setData(applyEdit);
     await setLastSyncTimestamp(Date.now());
-    return { success: true };
+    return { success: true, transactions: savedTransactions };
   };
 
   // Initialize data

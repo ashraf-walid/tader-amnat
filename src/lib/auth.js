@@ -129,6 +129,21 @@ export function requireOwner(req) {
 }
 
 /**
+ * Ensures the session is the one specific owner account, username
+ * exactly "ashraf" — not any owner — and not an impersonation
+ * session. For his private areas (e.g. his own files): nobody else,
+ * and not even ashraf while viewing as someone else, gets in.
+ */
+export function requireAshraf(req) {
+  const decoded = requireOwner(req);
+  assertNotImpersonating(decoded);
+  if (decoded.username !== "ashraf") {
+    throw new ForbiddenError("هذا الإجراء متاح لحساب المالك المحدد فقط");
+  }
+  return decoded;
+}
+
+/**
  * Blocks state-changing account management during an impersonation
  * session (the session token carries an `impersonatedBy` marker):
  * while the owner is viewing as another user, creating/editing/

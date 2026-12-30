@@ -49,11 +49,17 @@ export default function TransactionModal({
         type: editType,
       });
       if (result?.success) {
-        setTransactions((prev) =>
-          prev.map((t, i) =>
-            i === editingIndex ? { ...t, amount, type: editType } : t,
-          ),
-        );
+        // Prefer the server's copy: it carries the amanah number when
+        // the edit turned an addition into a deduction.
+        if (Array.isArray(result.transactions)) {
+          setTransactions(result.transactions);
+        } else {
+          setTransactions((prev) =>
+            prev.map((t, i) =>
+              i === editingIndex ? { ...t, amount, type: editType } : t,
+            ),
+          );
+        }
         setEditingIndex(null);
       } else {
         setError(result?.error || "فشل حفظ التعديل");
@@ -126,6 +132,9 @@ export default function TransactionModal({
                         <p className="text-[10px] text-slate-500">
                           {new Date(t.date).toLocaleString("ar-EG")}
                           {t.createdBy ? ` — ${t.createdBy}` : ""}
+                          {t.amanahNumber
+                            ? ` — رقم الأمانة: ${t.amanahNumber}`
+                            : ""}
                         </p>
                       </div>
                     </div>
