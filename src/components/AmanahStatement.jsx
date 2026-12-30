@@ -77,11 +77,15 @@ function printStatement(statement) {
 <title>كشف الأمانات</title>
 <style>
   @page { size: A4; margin: 0; @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-size: 11px; } }
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 14mm 12mm 40mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 8mm 12mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h1 { text-align: center; font-size: 20px; margin: 0 0 6px; }
   h2 { text-align: center; font-size: 15px; font-weight: 600; margin: 0 0 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
   thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  tr.spacer td { border: none; padding: 0; }
+  tr.top-spacer td { height: 10mm; }
+  tr.bottom-spacer td { height: 36mm; }
   th, td { border: 1px solid #000; padding: 6px 8px; text-align: right; }
   th { background: #eee; text-align: center; padding-top: 10px; padding-bottom: 10px; }
   td.num { text-align: center; }
@@ -95,12 +99,15 @@ function printStatement(statement) {
 <h1>قطاع الشؤون المالية والتجارية</h1>
 <h2>${escapeHtml(statementTitle(statement.statementDate))}</h2>
 <table>
-  <colgroup><col style="width:7%"><col style="width:28%"><col style="width:28%"><col style="width:14%"><col style="width:12%"><col style="width:11%"></colgroup>
-  <thead><tr>
+  <colgroup><col style="width:7%"><col style="width:20%"><col style="width:20%"><col style="width:18%"><col style="width:16%"><col style="width:19%"></colgroup>
+  <thead>
+    <tr class="spacer top-spacer"><td colspan="6"></td></tr>
+    <tr>
     <th>م</th><th>اسم الحساب</th><th>اسم الشركة</th>
     <th>المبالغ التقديرية</th><th>مبلغ الإيداع</th><th>ملاحظات</th>
   </tr></thead>
   <tbody>${rowsHtml}</tbody>
+  <tfoot><tr class="spacer bottom-spacer"><td colspan="6"></td></tr></tfoot>
 </table>
 <div class="signatures">${signaturesHtml}</div>
 <script>window.onload = () => window.print();</script>
@@ -139,6 +146,8 @@ export default function AmanahStatement() {
   const [notice, setNotice] = useState(null);
   const [differences, setDifferences] = useState(null);
   const [editingNumber, setEditingNumber] = useState(null);
+  const [editingCompany, setEditingCompany] = useState(null);
+  const [companyDraft, setCompanyDraft] = useState('');
   const [newNumber, setNewNumber] = useState('');
   const fileInputRef = useRef(null);
 
@@ -167,6 +176,27 @@ export default function AmanahStatement() {
       ? current
       : archives.find((a) => a._id === selectedId) || current;
   const isCurrent = selectedId === 'current';
+
+  const saveCompanyName = async (row) => {
+    const companyName = companyDraft.trim();
+    if (!companyName) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/amanah-statement', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountName: row.accountName, companyName }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) throw new Error(result.error || 'فشل حفظ اسم الشركة');
+      setEditingCompany(null);
+      await fetchStatement();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const importExcel = async (file) => {
     if (!file) return;
@@ -409,7 +439,44 @@ export default function AmanahStatement() {
                   </td>
                   <td className="px-4 py-3 text-white font-medium">{shortenName(row.accountName)}</td>
                   <td className="px-4 py-3 text-slate-300">
-                    {shortenName(row.companyName) || <span className="text-slate-600">—</span>}
+                    {isCurrent && editingCompany === row.amanahNumber ? (
+                      <span className="flex items-center gap-1">
+                        <input
+                          value={companyDraft}
+                          onChange={(e) => setCompanyDraft(e.target.value)}
+                          placeholder="اسم الشركة"
+                          autoFocus
+                          className="w-40 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
+                        />
+                        <button
+                          onClick={() => saveCompanyName(row)}
+                          disabled={busy}
+                          className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                        >
+                          حفظ
+                        </button>
+                        <button
+                          onClick={() => setEditingCompany(null)}
+                          className="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold"
+                        >
+                          إلغاء
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (!isCurrent) return;
+                          setEditingCompany(row.amanahNumber);
+                          setCompanyDraft(row.companyName || '');
+                        }}
+                        title={isCurrent ? 'اضغط لكتابة أو تعديل اسم الشركة' : undefined}
+                        className={isCurrent ? 'hover:underline cursor-pointer text-right' : 'cursor-default'}
+                      >
+                        {shortenName(row.companyName) || (
+                          <span className="text-slate-500 text-xs">✎ اكتب اسم الشركة</span>
+                        )}
+                      </button>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-left font-mono text-slate-200" dir="ltr">
                     {fmtAmount(row.estimatedAmount)}

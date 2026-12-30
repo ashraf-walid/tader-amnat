@@ -289,3 +289,36 @@ export async function PATCH(request) {
     );
   }
 }
+
+// Write one company name by hand on the statement (Ashraf,
+// 2026-12-30) for accounts the Excel import did not cover. Saved
+// in the same links store, so later statements reuse it.
+export async function PUT(request) {
+  try {
+    const actor = requireAdmin(request);
+    assertActionAllowedDuringImpersonation(actor);
+    const body = await request.json().catch(() => ({}));
+    const accountName = String(body.accountName || "").trim();
+    const companyName = String(body.companyName || "").trim();
+    if (!accountName || !companyName) {
+      return NextResponse.json(
+        { success: false, error: "اسم الحساب واسم الشركة مطلوبين" },
+        { status: 400 },
+      );
+    }
+    await connectToDatabase();
+    await saveCompanyLinks([{ payeeName: accountName, contractCustomerName: companyName }]);
+    await logActivity(actor, "amanah_statement.company_name", {
+      details: { accountName, companyName },
+    });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return (
+      authErrorResponse(err) ||
+      NextResponse.json(
+        { success: false, error: err.message || "فشل حفظ اسم الشركة" },
+        { status: 500 },
+      )
+    );
+  }
+}
