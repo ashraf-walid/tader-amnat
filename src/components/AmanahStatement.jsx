@@ -38,6 +38,16 @@ function statementTitle(dateValue) {
   return `بيان بالمبالغ التقديرية المستحقة عن العملاء جاري أمانات عن يوم ${weekday} الموافق ${day}/${month}/${date.getFullYear()}`;
 }
 
+// Statement names are shortened for display and print (Ashraf,
+// 2026-12-30): full account/company names take too much room. A
+// leading «شركة» is dropped and only the first four words show.
+// Display only — matching and stored names stay complete.
+function shortenName(value) {
+  const words = String(value ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words[0] === 'شركة' || words[0] === 'شركه') words.shift();
+  return words.slice(0, 4).join(' ');
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -51,8 +61,8 @@ function printStatement(statement) {
     .map(
       (row) => `<tr>
         <td class="num">${row.amanahNumber}</td>
-        <td>${escapeHtml(row.accountName)}</td>
-        <td>${escapeHtml(row.companyName)}</td>
+        <td>${escapeHtml(shortenName(row.accountName))}</td>
+        <td>${escapeHtml(shortenName(row.companyName))}</td>
         <td class="amount">${fmtAmount(row.estimatedAmount)}</td>
         <td class="amount">${fmtAmount(row.depositAmount)}</td>
         <td class="notes"></td>
@@ -66,8 +76,8 @@ function printStatement(statement) {
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>كشف الأمانات</title>
 <style>
-  @page { size: A4; margin: 14mm 12mm; }
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; }
+  @page { size: A4; margin: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 14mm 12mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h1 { text-align: center; font-size: 20px; margin: 0 0 6px; }
   h2 { text-align: center; font-size: 15px; font-weight: 600; margin: 0 0 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -395,9 +405,9 @@ export default function AmanahStatement() {
                       </button>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-white font-medium">{row.accountName}</td>
+                  <td className="px-4 py-3 text-white font-medium">{shortenName(row.accountName)}</td>
                   <td className="px-4 py-3 text-slate-300">
-                    {row.companyName || <span className="text-slate-600">—</span>}
+                    {shortenName(row.companyName) || <span className="text-slate-600">—</span>}
                   </td>
                   <td className="px-4 py-3 text-left font-mono text-slate-200" dir="ltr">
                     {fmtAmount(row.estimatedAmount)}

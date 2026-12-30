@@ -31,6 +31,7 @@ const AccountRow = memo(function AccountRow({
   onOpenOpeningBalance,
   excluded,
   onToggleExclude,
+  onRenumberAmanah,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -168,9 +169,13 @@ const AccountRow = memo(function AccountRow({
 
       <td className="px-4 py-4 text-center font-mono text-sm whitespace-nowrap">
         {amanahNumber ? (
-          <span className="px-2 py-0.5 rounded bg-amber-900/20 text-amber-400 font-bold">
-            {amanahNumber}
-          </span>
+          <button
+            onClick={() => onRenumberAmanah?.(item, amanahNumber)}
+            title="اضغط لتعديل رقم هذه الأمانة — كل صف أمانة مستقلة، وتعديلها لا يمس أمانة أخرى لنفس الحساب"
+            className="px-2 py-0.5 rounded bg-amber-900/20 text-amber-400 font-bold hover:bg-amber-900/40 cursor-pointer"
+          >
+            {amanahNumber} <span className="text-[10px]">✎</span>
+          </button>
         ) : (
           <span className="text-slate-700">—</span>
         )}
@@ -221,9 +226,9 @@ const AccountRow = memo(function AccountRow({
       </td>
 
       <td className="px-4 py-4 text-center">
-        <input
-          type="number"
-          placeholder="0"
+          <input
+            type="number"
+            placeholder="0"
           value={pending.manualAddition || ""}
           onChange={(e) =>
             updateManualValue(
@@ -236,9 +241,9 @@ const AccountRow = memo(function AccountRow({
         />
       </td>
       <td className="px-4 py-4 text-center">
-        <input
-          type="number"
-          placeholder="0"
+          <input
+            type="number"
+            placeholder="0"
           value={pending.manualDeduction || ""}
           onChange={(e) =>
             updateManualValue(
@@ -248,16 +253,6 @@ const AccountRow = memo(function AccountRow({
             )
           }
           className="w-24 px-2 py-1 text-center text-sm font-mono text-red-400 bg-red-900/10 border border-red-900/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/20 no-spinner"
-        />
-        <input
-          type="number"
-          placeholder="رقم أمانة؟"
-          title="رقم أمانة مخصص (اختياري) — اتركه فارغًا ليأخذ الرقم التالي في التسلسل. لو كتبت رقمًا مستخدمًا، الأمانات من عنده تترحل رقمًا لقدام"
-          value={pending.amanahNumber || ""}
-          onChange={(e) =>
-            updateManualValue(accountKey, "amanahNumber", e.target.value)
-          }
-          className="w-24 mt-1 px-2 py-1 text-center text-xs font-mono text-amber-400 bg-amber-900/10 border border-amber-900/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 no-spinner"
         />
       </td>
       <td className="w-28 text-center">
@@ -301,6 +296,7 @@ export default memo(function AccountsTable({
   onOpenOpeningBalance,
   excludedAccounts = [],
   onToggleExclude,
+  onRenumberAmanah,
 }) {
   return (
     <div className="hidden md:block overflow-x-auto">
@@ -354,6 +350,7 @@ export default memo(function AccountsTable({
                 onOpenOpeningBalance={onOpenOpeningBalance}
                 excluded={isAccountExcluded(item, excludedAccounts)}
                 onToggleExclude={onToggleExclude}
+                onRenumberAmanah={onRenumberAmanah}
               />
             );
           })}

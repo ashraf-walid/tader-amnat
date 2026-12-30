@@ -28,6 +28,7 @@ const AccountCardItem = memo(function AccountCardItem({
   onOpenOpeningBalance,
   excluded,
   onToggleExclude,
+  onRenumberAmanah,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -122,9 +123,13 @@ const AccountCardItem = memo(function AccountCardItem({
             سحب: -{formatLargeNumber(movementCredit)}
           </span>
           {amanahNumber && (
-            <span className="text-[9px] font-bold px-1.5 py-0.5 bg-amber-900/10 text-amber-400 rounded border border-amber-900/20">
-              رقم الأمانة: {amanahNumber}
-            </span>
+            <button
+              onClick={() => onRenumberAmanah?.(item, amanahNumber)}
+              title="اضغط لتعديل رقم هذه الأمانة"
+              className="text-[9px] font-bold px-1.5 py-0.5 bg-amber-900/10 text-amber-400 rounded border border-amber-900/20 hover:bg-amber-900/30"
+            >
+              رقم الأمانة: {amanahNumber} ✎
+            </button>
           )}
         </div>
       </div>
@@ -193,9 +198,9 @@ const AccountCardItem = memo(function AccountCardItem({
         <span className="text-[10px] font-bold text-blue-600 uppercase">
           إضافة (+)
         </span>
-        <input
-          type="number"
-          placeholder="0"
+          <input
+            type="number"
+            placeholder="0"
           value={pending.manualAddition || ""}
           onChange={(e) =>
             updateManualValue(
@@ -211,9 +216,9 @@ const AccountCardItem = memo(function AccountCardItem({
         <span className="text-[10px] font-bold text-red-600 uppercase">
           خصم (-)
         </span>
-        <input
-          type="number"
-          placeholder="0"
+          <input
+            type="number"
+            placeholder="0"
           value={pending.manualDeduction || ""}
           onChange={(e) =>
             updateManualValue(
@@ -223,16 +228,6 @@ const AccountCardItem = memo(function AccountCardItem({
             )
           }
           className="w-full p-2 text-center text-sm font-mono text-red-400 bg-red-900/10 border border-red-900/30 rounded-xl focus:outline-none"
-        />
-        <input
-          type="number"
-          placeholder="رقم أمانة؟ (اختياري)"
-          title="رقم أمانة مخصص — اتركه فارغًا ليأخذ الرقم التالي في التسلسل"
-          value={pending.amanahNumber || ""}
-          onChange={(e) =>
-            updateManualValue(item.accountCode, "amanahNumber", e.target.value)
-          }
-          className="w-full mt-1 p-2 text-center text-xs font-mono text-amber-400 bg-amber-900/10 border border-amber-900/30 rounded-xl focus:outline-none"
         />
       </div>
     </div>
@@ -263,6 +258,7 @@ export default memo(function AccountCard({
   onOpenOpeningBalance,
   excludedAccounts = [],
   onToggleExclude,
+  onRenumberAmanah,
 }) {
   return (
     <div className="md:hidden divide-y divide-slate-800">
@@ -281,6 +277,7 @@ export default memo(function AccountCard({
           onOpenOpeningBalance={onOpenOpeningBalance}
           excluded={isAccountExcluded(item, excludedAccounts)}
           onToggleExclude={onToggleExclude}
+          onRenumberAmanah={onRenumberAmanah}
         />
       ))}
     </div>

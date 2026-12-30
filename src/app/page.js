@@ -126,6 +126,43 @@ export default function AccountsDashboard() {
   useEffect(() => {
     commitRef.current = { pendingChanges, data, commitTransactionChanges };
   });
+  // Edit one amanah's number from its own column cell (Ashraf,
+  // 2026-12-30). Each expanded row is one amanah: an account
+  // deducted twice appears twice, and editing one row's number
+  // touches only that deduction — the account's other amanah keeps
+  // its number. The server shifts the amanat in between (ترحيل).
+  const handleRenumberAmanah = useCallback(
+    async (item, fromNumber) => {
+      const input = window.prompt(
+        `رقم الأمانة الحالي ${fromNumber} لحساب «${item.account}».\nاكتب الرقم الجديد — الأمانات اللي بين الرقمين هتترحل تلقائيًا:`,
+        String(fromNumber),
+      );
+      if (input === null) return;
+      const toNumber = parseInt(input, 10);
+      if (!Number.isInteger(toNumber) || toNumber <= 0 || toNumber === fromNumber) return;
+      try {
+        const res = await fetch("/api/amanah-statement", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accountCode: item.accountCode,
+            fromNumber,
+            toNumber,
+          }),
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || !result.success) {
+          alert(`❌ ${result.error || "تعذر تعديل رقم الأمانة"}`);
+          return;
+        }
+        await fetchDataFromMongoDB();
+      } catch {
+        alert("❌ تعذر تعديل رقم الأمانة");
+      }
+    },
+    [fetchDataFromMongoDB],
+  );
+
   const commitChanges = useCallback(
     async (accountCode) => {
       const { pendingChanges, data, commitTransactionChanges } =
@@ -276,6 +313,7 @@ export default function AccountsDashboard() {
                   onOpenOpeningBalance={setOpeningBalanceAccount}
                   excludedAccounts={excludedAccounts}
                   onToggleExclude={handleToggleExclude}
+                  onRenumberAmanah={handleRenumberAmanah}
                 />
               ) : (
                 <AccountCard
@@ -290,6 +328,7 @@ export default function AccountsDashboard() {
                   onOpenOpeningBalance={setOpeningBalanceAccount}
                   excludedAccounts={excludedAccounts}
                   onToggleExclude={handleToggleExclude}
+                  onRenumberAmanah={handleRenumberAmanah}
                 />
               )}
 
