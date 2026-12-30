@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
+import { requireAdmin, requireAshraf, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
 import Settings from "@/models/Settings";
@@ -317,6 +317,43 @@ export async function PUT(request) {
       authErrorResponse(err) ||
       NextResponse.json(
         { success: false, error: err.message || "فشل حفظ اسم الشركة" },
+        { status: 500 },
+      )
+    );
+  }
+}
+
+// Delete one archived statement (Ashraf, 2026-12-30) to clean up
+// stored statement data. The current statement is not an archive
+// and cannot be deleted here.
+export async function DELETE(request) {
+  try {
+    const actor = requireAshraf(request);
+    assertActionAllowedDuringImpersonation(actor);
+    const id = new URL(request.url).searchParams.get("id") || "";
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: "معرّف الكشف مطلوب" },
+        { status: 400 },
+      );
+    }
+    await connectToDatabase();
+    const deleted = await AmanahStatement.findByIdAndDelete(id).lean();
+    if (!deleted) {
+      return NextResponse.json(
+        { success: false, error: "الكشف غير موجود" },
+        { status: 404 },
+      );
+    }
+    await logActivity(actor, "amanah_statement.delete_archive", {
+      details: { id, statementDate: deleted.statementDate },
+    });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return (
+      authErrorResponse(err) ||
+      NextResponse.json(
+        { success: false, error: err.message || "فشل حذف الكشف" },
         { status: 500 },
       )
     );

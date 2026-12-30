@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useUser } from '@/hooks/useUser';
 
 // كشف الأمانات — بيان بالمبالغ التقديرية المستحقة عن العملاء جاري
 // أمانات (Ashraf, 2026-12-30). Rows ascending from amanah 1 to the
@@ -75,19 +76,21 @@ function printStatement(statement) {
   const html = `<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>كشف الأمانات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
 <style>
   @page { size: A4; margin: 0; @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-size: 11px; } }
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 8mm 12mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  h1 { text-align: center; font-size: 20px; margin: 0 0 6px; }
-  h2 { text-align: center; font-size: 15px; font-weight: 600; margin: 0 0 16px; }
+  body { font-family: 'Amiri', 'Traditional Arabic', 'Segoe UI', Tahoma, serif; font-size: 15px; color: #000; margin: 0; padding: 8mm 12mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { text-align: center; font-size: 20px; margin: 0 0 4px; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; font-weight: 800; }
+  h2 { text-align: center; font-size: 15px; font-weight: 700; margin: 0 0 6px; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
   thead { display: table-header-group; }
   tfoot { display: table-footer-group; }
   tr.spacer td { border: none; padding: 0; }
-  tr.top-spacer td { height: 10mm; }
+  tr.top-spacer td { height: 4mm; }
   tr.bottom-spacer td { height: 36mm; }
   th, td { border: 1px solid #000; padding: 6px 8px; text-align: right; }
-  th { background: #eee; text-align: center; padding-top: 10px; padding-bottom: 10px; }
+  th { background: #eee; text-align: center; padding-top: 10px; padding-bottom: 10px; font-weight: 800; }
   td.num { text-align: center; }
   td.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   td.amount { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
@@ -99,7 +102,7 @@ function printStatement(statement) {
 <h1>قطاع الشؤون المالية والتجارية</h1>
 <h2>${escapeHtml(statementTitle(statement.statementDate))}</h2>
 <table>
-  <colgroup><col style="width:7%"><col style="width:20%"><col style="width:20%"><col style="width:18%"><col style="width:16%"><col style="width:19%"></colgroup>
+  <colgroup><col style="width:7%"><col style="width:20%"><col style="width:20%"><col style="width:14%"><col style="width:20%"><col style="width:19%"></colgroup>
   <thead>
     <tr class="spacer top-spacer"><td colspan="6"></td></tr>
     <tr>
@@ -110,7 +113,7 @@ function printStatement(statement) {
   <tfoot><tr class="spacer bottom-spacer"><td colspan="6"></td></tr></tfoot>
 </table>
 <div class="signatures">${signaturesHtml}</div>
-<script>window.onload = () => window.print();</script>
+<script>window.onload = () => { if (document.fonts?.ready) { document.fonts.ready.then(() => setTimeout(() => window.print(), 150)); } else { window.print(); } };</script>
 </body></html>`;
   const win = window.open('', '_blank');
   if (!win) return false;
@@ -137,6 +140,10 @@ function pickColumn(headers, patterns) {
 }
 
 export default function AmanahStatement() {
+  const { data: currentUser } = useUser();
+  // Statement/data management is ashraf alone; viewing and printing
+  // stay open to whoever can open the accounts page (2026-12-30).
+  const isAshraf = currentUser?.role === 'owner' && currentUser?.username === 'ashraf';
   const [current, setCurrent] = useState(null);
   const [archives, setArchives] = useState([]);
   const [selectedId, setSelectedId] = useState('current');
@@ -190,6 +197,41 @@ export default function AmanahStatement() {
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.success) throw new Error(result.error || 'فشل حفظ اسم الشركة');
       setEditingCompany(null);
+      await fetchStatement();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadCsv = (stmt) => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['م', 'اسم الحساب', 'اسم الشركة', 'المبالغ التقديرية', 'مبلغ الإيداع', 'ملاحظات'].join(','),
+      ...(stmt.rows || []).map((r) =>
+        [r.amanahNumber, esc(r.accountName), esc(r.companyName), r.estimatedAmount, r.depositAmount, ''].join(','),
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date(stmt.statementDate);
+    a.href = url;
+    a.download = `كشف-الأمانات-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const deleteArchive = async (archive) => {
+    const dateLabel = new Date(archive.statementDate).toLocaleDateString('ar-EG');
+    if (!window.confirm(`حذف كشف ${dateLabel} نهائيًا من قاعدة البيانات؟`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/amanah-statement?id=${archive._id}`, { method: 'DELETE' });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) throw new Error(result.error || 'فشل حذف الكشف');
+      if (selectedId === archive._id) setSelectedId('current');
       await fetchStatement();
     } catch (err) {
       setError(err.message);
@@ -348,6 +390,15 @@ export default function AmanahStatement() {
           >
             طباعة الكشف
           </button>
+          {isAshraf && (
+          <button
+            onClick={() => statement && downloadCsv(statement)}
+            disabled={!statement?.rows?.length}
+            className="px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-900/30 text-amber-400 disabled:text-slate-500 text-sm font-bold hover:bg-slate-800"
+          >
+            تحميل إكسل
+          </button>
+          )}
         </div>
       </div>
 
@@ -489,6 +540,53 @@ export default function AmanahStatement() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {archives.length > 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
+          <h2 className="text-white font-bold text-sm">الكشوف المحفوظة</h2>
+          {archives.map((a) => (
+            <div
+              key={a._id}
+              className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-2xl px-3 py-2"
+            >
+              <span className="text-slate-200 text-sm font-bold">
+                كشف {new Date(a.statementDate).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                <span className="text-slate-500 font-normal"> — {a.rows?.length || 0} أمانة</span>
+              </span>
+              <span className="flex gap-1">
+                <button
+                  onClick={() => setSelectedId(a._id)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-blue-400 text-xs font-bold hover:bg-slate-700"
+                >
+                  عرض
+                </button>
+                <button
+                  onClick={() => printStatement(a)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-emerald-400 text-xs font-bold hover:bg-slate-700"
+                >
+                  طباعة / PDF
+                </button>
+                {isAshraf && (
+                <button
+                  onClick={() => downloadCsv(a)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-400 text-xs font-bold hover:bg-slate-700"
+                >
+                  تحميل إكسل
+                </button>
+                )}
+                {isAshraf && (
+                <button
+                  onClick={() => deleteArchive(a)}
+                  disabled={busy}
+                  className="px-3 py-1.5 rounded-lg bg-rose-950/60 text-rose-400 text-xs font-bold hover:bg-rose-900/60"
+                >
+                  حذف
+                </button>
+                )}
+              </span>
+            </div>
+          ))}
         </div>
       )}
       {isCurrent && statement?.rows?.length > 0 && (

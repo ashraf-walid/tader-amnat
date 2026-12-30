@@ -101,9 +101,16 @@ export function buildStatementRows(accounts, companyLinks) {
   const rows = [];
   for (const account of accounts || []) {
     const transactions = account.transactions || [];
-    const depositTotal = transactions
+    // Deposits are never summed (Ashraf, 2026-12-30): each deposit
+    // shows exactly as recorded, paired in order with the amanat —
+    // first deduction with first deposit on one row, second
+    // deduction with the next deposit, and so on.
+    const deposits = transactions
       .filter((t) => t.type === "addition")
-      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      .sort(
+        (a, b) =>
+          (new Date(a.date).getTime() || 0) - (new Date(b.date).getTime() || 0),
+      );
     const numbered = transactions
       .filter(
         (t) =>
@@ -119,7 +126,7 @@ export function buildStatementRows(accounts, companyLinks) {
         accountName: account.account || "",
         companyName: companyNameFor(account.account, companyLinks),
         estimatedAmount: Number(t.amount) || 0,
-        depositAmount: index === 0 ? depositTotal : 0,
+        depositAmount: deposits[index] ? Number(deposits[index].amount) || 0 : 0,
       });
     });
   }
