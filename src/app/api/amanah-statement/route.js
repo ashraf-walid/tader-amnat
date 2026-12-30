@@ -166,19 +166,38 @@ export async function PATCH(request) {
       return NextResponse.json({ success: true, unchanged: true });
     }
     await connectToDatabase();
-    const batchId = await currentAmanahBatchId();
+    const currentBatchId = await currentAmanahBatchId();
+    // Find the amanah by its number on this account, in whatever
+    // batch it was stamped — the column shows numbers from the
+    // file they belong to, which may not be the current batch if a
+    // newer file was uploaded since. Prefer the current batch when
+    // the same number exists in more than one.
     const accounts = await AccountData.find({
-      "transactions.amanahBatch": batchId,
       "transactions.amanahNumber": { $exists: true },
     });
     let source = null;
+    for (const account of accounts) {
+      if (String(account.accountCode || "") !== accountCode) continue;
+      for (const t of account.transactions || []) {
+        if (t.type !== "deduction" || t.amanahNumber !== fromNumber) continue;
+        if (!source || t.amanahBatch === currentBatchId) {
+          source = { account, transaction: t };
+        }
+      }
+    }
+    if (!source) {
+      return NextResponse.json(
+        { success: false, error: "الأمانة غير موجودة" },
+        { status: 404 },
+      );
+    }
+    const batchId = source.transaction.amanahBatch || currentBatchId;
     const between = [];
     for (const account of accounts) {
       for (const t of account.transactions || []) {
         if (t.type !== "deduction" || t.amanahBatch !== batchId) continue;
-        if (t.amanahNumber === fromNumber && account.accountCode === accountCode) {
-          source = { account, transaction: t };
-        } else if (
+        if (t === source.transaction) continue;
+        if (
           toNumber < fromNumber &&
           t.amanahNumber >= toNumber &&
           t.amanahNumber < fromNumber
@@ -192,12 +211,6 @@ export async function PATCH(request) {
           between.push({ account, transaction: t, delta: -1 });
         }
       }
-    }
-    if (!source) {
-      return NextResponse.json(
-        { success: false, error: "الأمانة غير موجودة" },
-        { status: 404 },
-      );
     }
     const touched = new Set();
     for (const { account, transaction, delta } of between) {
