@@ -186,6 +186,7 @@ export async function ensureAmanahInitialized(batchId) {
  */
 export async function reserveAmanahNumbers(count, batchId) {
   await ensureAmanahInitialized(batchId);
+  await compactAmanahSequence(batchId);
   const key = amanahCounterKey(batchId);
   const maxStamped = await maxStampedAmanahNumber(batchId);
   await Settings.findOneAndUpdate(
@@ -238,4 +239,55 @@ export async function shiftAmanahNumbersFrom(batchId, fromNumber) {
     { upsert: true },
   );
   return highest;
+}
+
+/**
+ * Close any gaps in a batch's sequence (Ashraf, 2026-12-30): the
+ * amanah numbers must always read 1, 2, 3, … with nothing missing.
+ * Manual renumbering beyond the last number used to leave holes
+ * (16, 17 missing, continuing at 18) and the next deduction then
+ * landed after the hole. Compaction renumbers the batch's amanat
+ * 1..N keeping their relative order, and sets the counter to N so
+ * the next deduction takes N+1, directly after the last.
+ */
+export async function compactAmanahSequence(batchId) {
+  const accounts = await AccountData.find({
+    "transactions.amanahBatch": batchId,
+    "transactions.amanahNumber": { $exists: true },
+  });
+  const numbered = [];
+  for (const account of accounts) {
+    for (const t of account.transactions || []) {
+      if (
+        t.type === "deduction" &&
+        t.amanahBatch === batchId &&
+        typeof t.amanahNumber === "number"
+      ) {
+        numbered.push({
+          account,
+          transaction: t,
+          date: new Date(t.date).getTime() || 0,
+        });
+      }
+    }
+  }
+  numbered.sort(
+    (a, b) =>
+      a.transaction.amanahNumber - b.transaction.amanahNumber ||
+      a.date - b.date,
+  );
+  const touched = new Set();
+  numbered.forEach(({ account, transaction }, i) => {
+    if (transaction.amanahNumber !== i + 1) {
+      transaction.amanahNumber = i + 1;
+      touched.add(account);
+    }
+  });
+  for (const account of touched) await account.save();
+  await Settings.findOneAndUpdate(
+    { key: amanahCounterKey(batchId) },
+    { $set: { value: numbered.length } },
+    { upsert: true },
+  );
+  return numbered.length;
 }

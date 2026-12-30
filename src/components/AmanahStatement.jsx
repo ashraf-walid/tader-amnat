@@ -61,8 +61,8 @@ function printStatement(statement) {
     .map(
       (row) => `<tr>
         <td class="num">${row.amanahNumber}</td>
-        <td>${escapeHtml(shortenName(row.accountName))}</td>
-        <td>${escapeHtml(shortenName(row.companyName))}</td>
+        <td class="name">${escapeHtml(shortenName(row.accountName))}</td>
+        <td class="name">${escapeHtml(shortenName(row.companyName))}</td>
         <td class="amount">${fmtAmount(row.estimatedAmount)}</td>
         <td class="amount">${fmtAmount(row.depositAmount)}</td>
         <td class="notes"></td>
@@ -76,17 +76,18 @@ function printStatement(statement) {
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>كشف الأمانات</title>
 <style>
-  @page { size: A4; margin: 0; }
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 14mm 12mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4; margin: 0; @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-size: 11px; } }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; margin: 0; padding: 14mm 12mm 40mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h1 { text-align: center; font-size: 20px; margin: 0 0 6px; }
   h2 { text-align: center; font-size: 15px; font-weight: 600; margin: 0 0 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead { display: table-header-group; }
   th, td { border: 1px solid #000; padding: 6px 8px; text-align: right; }
-  th { background: #eee; text-align: center; }
-  td.num { text-align: center; width: 36px; }
-  td.amount { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; width: 110px; }
-  td.notes { width: 130px; }
-  .signatures { display: flex; justify-content: space-between; gap: 10px; margin-top: 42px; }
+  th { background: #eee; text-align: center; padding-top: 10px; padding-bottom: 10px; }
+  td.num { text-align: center; }
+  td.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  td.amount { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
+  .signatures { position: fixed; bottom: 12mm; right: 12mm; left: 12mm; display: flex; justify-content: space-between; gap: 10px; background: #fff; padding-top: 8px; }
   .sig { flex: 1; text-align: center; }
   .sig-title { font-size: 12px; font-weight: 700; margin-bottom: 34px; }
   .sig-line { border-top: 1px solid #000; }
@@ -94,6 +95,7 @@ function printStatement(statement) {
 <h1>قطاع الشؤون المالية والتجارية</h1>
 <h2>${escapeHtml(statementTitle(statement.statementDate))}</h2>
 <table>
+  <colgroup><col style="width:7%"><col style="width:28%"><col style="width:28%"><col style="width:14%"><col style="width:12%"><col style="width:11%"></colgroup>
   <thead><tr>
     <th>م</th><th>اسم الحساب</th><th>اسم الشركة</th>
     <th>المبالغ التقديرية</th><th>مبلغ الإيداع</th><th>ملاحظات</th>

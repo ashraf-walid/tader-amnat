@@ -13,6 +13,28 @@ import { currentAmanahBatchId } from "@/lib/amanahCounter";
 
 export const COMPANY_LINKS_KEY = "companyNameLinks";
 
+// The same account is written differently in the Excel invoices
+// file and in the app (Ashraf's import, 2026-12-30): the Excel side
+// ends with «(حساب تحت التسويه)» where the app ends with «جنيه»,
+// names arrive truncated, and ى/ي, ة/ه, hamzas and spacing around
+// «و» differ. Comparison therefore ignores those suffix words,
+// punctuation and all spacing, so only a real name difference is
+// reported.
+const IGNORED_NAME_WORDS = new Set([
+  "جنيه", "جني", "بالجنيه", "بالجنية", "حساب", "تحت", "التسويه",
+  "التسوية", "السويه", "شركه", "شركة",
+]);
+
+export function normalizeStatementName(name) {
+  return normalizeAccountName(name || "")
+    .replace(/[()\[\]{}\-–—_/\\.,،:;'"«»]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word && !IGNORED_NAME_WORDS.has(word))
+    .join("")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه");
+}
+
 /**
  * Company-name links imported from Excel (Payee Name = اسم الحساب,
  * contract customer name = اسم الشركة), keyed by normalized
@@ -32,7 +54,7 @@ export async function saveCompanyLinks(rows) {
     const accountName = String(row?.payeeName || "").trim();
     const companyName = String(row?.contractCustomerName || "").trim();
     if (!accountName || !companyName) continue;
-    links[normalizeAccountName(accountName)] = { accountName, companyName };
+    links[normalizeStatementName(accountName)] = { accountName, companyName };
     saved += 1;
   }
   await Settings.findOneAndUpdate(
@@ -57,7 +79,7 @@ export async function saveCompanyLinks(rows) {
  * the full account name.
  */
 export function companyNameFor(accountName, companyLinks) {
-  const normalized = normalizeAccountName(accountName || "");
+  const normalized = normalizeStatementName(accountName || "");
   if (!normalized) return "";
   if (companyLinks[normalized]) return companyLinks[normalized].companyName;
   for (const [key, link] of Object.entries(companyLinks)) {
@@ -70,8 +92,8 @@ export function companyNameFor(accountName, companyLinks) {
 
 /** Whether two account names refer to the same account. */
 export function accountNamesMatch(a, b) {
-  const na = normalizeAccountName(a || "");
-  const nb = normalizeAccountName(b || "");
+  const na = normalizeStatementName(a || "");
+  const nb = normalizeStatementName(b || "");
   return Boolean(na && nb && (na === nb || na.startsWith(nb) || nb.startsWith(na)));
 }
 

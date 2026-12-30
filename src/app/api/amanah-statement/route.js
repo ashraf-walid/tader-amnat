@@ -11,7 +11,7 @@ import {
   currentStatementDate,
   accountNamesMatch,
 } from "@/lib/amanahStatement";
-import { currentAmanahBatchId, amanahCounterKey } from "@/lib/amanahCounter";
+import { currentAmanahBatchId, amanahCounterKey, compactAmanahSequence } from "@/lib/amanahCounter";
 import { logActivity } from "@/lib/activityLog";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,9 @@ export async function GET(request) {
   try {
     requireAdmin(request);
     await connectToDatabase();
+    // The sequence never shows gaps: close any holes left by
+    // earlier manual edits before building the statement.
+    await compactAmanahSequence(await currentAmanahBatchId());
     const [accounts, companyLinks, archives] = await Promise.all([
       AccountData.find({}).lean(),
       getCompanyLinks(),
@@ -207,21 +210,49 @@ export async function PATCH(request) {
       );
     }
     const batchId = source.transaction.amanahBatch || currentBatchId;
+    // No gaps ever (Ashraf, 2026-12-30): close existing holes
+    // first, then clamp the target inside the sequence — moving an
+    // amanah past the end puts it last, never beyond it. Compaction
+    // may renumber the source itself, so reload and find it again
+    // by account, amount and date before shifting.
+    const sourceAmount = source.transaction.amount;
+    const sourceDate = String(source.transaction.date);
+    const sequenceLength = await compactAmanahSequence(batchId);
+    const freshAccounts = await AccountData.find({
+      "transactions.amanahNumber": { $exists: true },
+    });
+    let freshSource = null;
+    for (const account of freshAccounts) {
+      if (String(account.accountCode || "") !== String(source.account.accountCode || "")) continue;
+      for (const t of account.transactions || []) {
+        if (
+          t.type === "deduction" &&
+          t.amanahBatch === batchId &&
+          t.amount === sourceAmount &&
+          String(t.date) === sourceDate
+        ) {
+          freshSource = { account, transaction: t };
+        }
+      }
+    }
+    if (freshSource) source = freshSource;
+    const currentNumber = source.transaction.amanahNumber;
+    const targetNumber = Math.min(toNumber, sequenceLength);
     const between = [];
-    for (const account of accounts) {
+    for (const account of freshAccounts) {
       for (const t of account.transactions || []) {
         if (t.type !== "deduction" || t.amanahBatch !== batchId) continue;
         if (t === source.transaction) continue;
         if (
-          toNumber < fromNumber &&
-          t.amanahNumber >= toNumber &&
-          t.amanahNumber < fromNumber
+          targetNumber < currentNumber &&
+          t.amanahNumber >= targetNumber &&
+          t.amanahNumber < currentNumber
         ) {
           between.push({ account, transaction: t, delta: 1 });
         } else if (
-          toNumber > fromNumber &&
-          t.amanahNumber > fromNumber &&
-          t.amanahNumber <= toNumber
+          targetNumber > currentNumber &&
+          t.amanahNumber > currentNumber &&
+          t.amanahNumber <= targetNumber
         ) {
           between.push({ account, transaction: t, delta: -1 });
         }
@@ -232,7 +263,7 @@ export async function PATCH(request) {
       transaction.amanahNumber += delta;
       touched.add(account);
     }
-    source.transaction.amanahNumber = toNumber;
+    source.transaction.amanahNumber = targetNumber;
     touched.add(source.account);
     for (const account of touched) await account.save();
     // The batch counter never moves backwards, but a manual jump
@@ -240,7 +271,7 @@ export async function PATCH(request) {
     // the number just taken.
     await Settings.findOneAndUpdate(
       { key: amanahCounterKey(batchId) },
-      { $max: { value: toNumber } },
+      { $max: { value: targetNumber } },
       { upsert: true },
     );
     await logActivity(actor, "amanah_statement.renumber", {
