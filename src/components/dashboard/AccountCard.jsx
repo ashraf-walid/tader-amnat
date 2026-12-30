@@ -224,6 +224,16 @@ const AccountCardItem = memo(function AccountCardItem({
           }
           className="w-full p-2 text-center text-sm font-mono text-red-400 bg-red-900/10 border border-red-900/30 rounded-xl focus:outline-none"
         />
+        <input
+          type="number"
+          placeholder="رقم أمانة؟ (اختياري)"
+          title="رقم أمانة مخصص — اتركه فارغًا ليأخذ الرقم التالي في التسلسل"
+          value={pending.amanahNumber || ""}
+          onChange={(e) =>
+            updateManualValue(item.accountCode, "amanahNumber", e.target.value)
+          }
+          className="w-full mt-1 p-2 text-center text-xs font-mono text-amber-400 bg-amber-900/10 border border-amber-900/30 rounded-xl focus:outline-none"
+        />
       </div>
     </div>
 

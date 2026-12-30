@@ -137,11 +137,12 @@ export async function POST(request) {
   }
 }
 
-// Change an amanah number. If the target number is already used,
-// the caller must say what to do with the other amanah: "swap"
-// exchanges the two numbers, "remove" deletes the other's number.
-// Without an action the conflict is reported back (409) so the UI
-// can alert first — never a silent duplicate.
+// Change an amanah number, shifting the amanat between the old and
+// new places one step (ترحيل) so the sequence stays complete with
+// no duplicates and no gaps: moving an amanah earlier pushes the
+// ones in between one step later, moving it later pulls them one
+// step earlier. Moving beyond the last number simply takes that
+// number and raises the batch counter.
 export async function PATCH(request) {
   try {
     const actor = requireAdmin(request);
@@ -150,7 +151,6 @@ export async function PATCH(request) {
     const accountCode = String(body.accountCode || "");
     const fromNumber = Number(body.fromNumber);
     const toNumber = Number(body.toNumber);
-    const conflictAction = body.conflictAction;
     if (
       !accountCode ||
       !Number.isInteger(fromNumber) ||
@@ -166,18 +166,30 @@ export async function PATCH(request) {
       return NextResponse.json({ success: true, unchanged: true });
     }
     await connectToDatabase();
+    const batchId = await currentAmanahBatchId();
     const accounts = await AccountData.find({
-      "transactions.amanahNumber": { $in: [fromNumber, toNumber] },
+      "transactions.amanahBatch": batchId,
+      "transactions.amanahNumber": { $exists: true },
     });
     let source = null;
-    let conflict = null;
+    const between = [];
     for (const account of accounts) {
       for (const t of account.transactions || []) {
-        if (t.type !== "deduction") continue;
+        if (t.type !== "deduction" || t.amanahBatch !== batchId) continue;
         if (t.amanahNumber === fromNumber && account.accountCode === accountCode) {
           source = { account, transaction: t };
-        } else if (t.amanahNumber === toNumber) {
-          conflict = { account, transaction: t };
+        } else if (
+          toNumber < fromNumber &&
+          t.amanahNumber >= toNumber &&
+          t.amanahNumber < fromNumber
+        ) {
+          between.push({ account, transaction: t, delta: 1 });
+        } else if (
+          toNumber > fromNumber &&
+          t.amanahNumber > fromNumber &&
+          t.amanahNumber <= toNumber
+        ) {
+          between.push({ account, transaction: t, delta: -1 });
         }
       }
     }
@@ -187,40 +199,24 @@ export async function PATCH(request) {
         { status: 404 },
       );
     }
-    if (conflict && conflictAction !== "swap" && conflictAction !== "remove") {
-      return NextResponse.json(
-        {
-          success: false,
-          conflict: true,
-          error: `رقم الأمانة ${toNumber} مستخدم بالفعل لحساب «${conflict.account.account}»`,
-          conflictAccountName: conflict.account.account,
-        },
-        { status: 409 },
-      );
+    const touched = new Set();
+    for (const { account, transaction, delta } of between) {
+      transaction.amanahNumber += delta;
+      touched.add(account);
     }
     source.transaction.amanahNumber = toNumber;
-    await source.account.save();
-    if (conflict) {
-      if (conflictAction === "swap") {
-        conflict.transaction.amanahNumber = fromNumber;
-      } else {
-        conflict.transaction.amanahNumber = undefined;
-        conflict.transaction.amanahBatch = undefined;
-        conflict.transaction.amanahDate = undefined;
-      }
-      await conflict.account.save();
-    }
+    touched.add(source.account);
+    for (const account of touched) await account.save();
     // The batch counter never moves backwards, but a manual jump
     // above it must raise it so the next deduction cannot repeat
     // the number just taken.
-    const batchId = await currentAmanahBatchId();
     await Settings.findOneAndUpdate(
       { key: amanahCounterKey(batchId) },
       { $max: { value: toNumber } },
       { upsert: true },
     );
     await logActivity(actor, "amanah_statement.renumber", {
-      details: { accountCode, fromNumber, toNumber, conflictAction: conflictAction || null },
+      details: { accountCode, fromNumber, toNumber, shifted: between.length },
     });
     return NextResponse.json({ success: true });
   } catch (err) {

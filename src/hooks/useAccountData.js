@@ -576,28 +576,48 @@ export function useAccountData() {
       accountToUpdate.account,
     );
 
-    // ✅ 2. Update UI immediately
-    setAllAccounts((prevAll) =>
-      prevAll.map((item) =>
-        getAccountKey(item) === accountIdentifier
-          ? { ...item, transactions: newTransactions }
-          : item,
-      ),
-    );
-    setData((prevData) =>
-      prevData.map((item) =>
-        getAccountKey(item) === accountIdentifier
-          ? { ...item, transactions: newTransactions }
-          : item,
-      ),
-    );
+    // ✅ 2. Update UI immediately. A chosen amanah number shifts
+    // every amanah at or after it one step later locally too, the
+    // same ترحيل the server applies, so the column is right before
+    // the background sync confirms.
+    const desiredAmanahNumber =
+      pendingChanges.manualDeduction > 0 &&
+      Number.isInteger(pendingChanges.amanahNumber) &&
+      pendingChanges.amanahNumber > 0
+        ? pendingChanges.amanahNumber
+        : null;
+    const applyLocal = (prev) =>
+      prev.map((item) => {
+        if (getAccountKey(item) === accountIdentifier) {
+          return { ...item, transactions: newTransactions };
+        }
+        if (!desiredAmanahNumber) return item;
+        let changed = false;
+        const shifted = (item.transactions || []).map((t) => {
+          if (
+            t.type === "deduction" &&
+            typeof t.amanahNumber === "number" &&
+            t.amanahNumber >= desiredAmanahNumber
+          ) {
+            changed = true;
+            return { ...t, amanahNumber: t.amanahNumber + 1 };
+          }
+          return t;
+        });
+        return changed ? { ...item, transactions: shifted } : item;
+      });
+    setAllAccounts(applyLocal);
+    setData(applyLocal);
 
     // ✅ 3. Sync with MongoDB in background (only if accountCode exists)
     if (accountToUpdate.accountCode) {
       fetch(`/api/data/${accountToUpdate.accountCode}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transactions: newTransactions }),
+        body: JSON.stringify({
+          transactions: newTransactions,
+          amanahNumber: desiredAmanahNumber || undefined,
+        }),
       })
         .then(async (response) => {
           const result = await response.json();
@@ -678,7 +698,10 @@ export function useAccountData() {
       const response = await fetch(`/api/data/${accountToUpdate.accountCode}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transactions: newTransactions }),
+        body: JSON.stringify({
+          transactions: newTransactions,
+          amanahNumber: desiredAmanahNumber || undefined,
+        }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success) {

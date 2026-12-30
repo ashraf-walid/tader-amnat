@@ -200,3 +200,42 @@ export async function reserveAmanahNumbers(count, batchId) {
   );
   return counter.value - count + 1;
 }
+
+/**
+ * Shift amanah numbers in a batch to make room at `fromNumber`:
+ * every numbered deduction at or after it moves one step later
+ * (ترحيل). Used when a deduction is given a chosen earlier number
+ * instead of the next in sequence (Ashraf, 2026-12-30). Returns
+ * the highest number after shifting.
+ */
+export async function shiftAmanahNumbersFrom(batchId, fromNumber) {
+  await ensureAmanahInitialized(batchId);
+  const accounts = await AccountData.find({
+    "transactions.amanahBatch": batchId,
+    "transactions.amanahNumber": { $gte: fromNumber },
+  });
+  let highest = fromNumber - 1;
+  for (const account of accounts) {
+    let changed = false;
+    for (const t of account.transactions || []) {
+      if (
+        t.type === "deduction" &&
+        t.amanahBatch === batchId &&
+        typeof t.amanahNumber === "number" &&
+        t.amanahNumber >= fromNumber
+      ) {
+        t.amanahNumber += 1;
+        highest = Math.max(highest, t.amanahNumber);
+        changed = true;
+      }
+    }
+    if (changed) await account.save();
+  }
+  const key = amanahCounterKey(batchId);
+  await Settings.findOneAndUpdate(
+    { key },
+    { $max: { value: highest } },
+    { upsert: true },
+  );
+  return highest;
+}

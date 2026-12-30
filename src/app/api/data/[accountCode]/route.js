@@ -8,6 +8,7 @@ import { calculateNetBalance, sendBalanceNotification } from "@/lib/balanceNotif
 import {
   reserveAmanahNumbers,
   currentAmanahBatchId,
+  shiftAmanahNumbersFrom,
 } from "@/lib/amanahCounter";
 import { amanahDateKey } from "@/lib/amanahNumber";
 
@@ -96,15 +97,32 @@ export async function PATCH(request, { params }) {
     if (deductionsToStamp.length > 0) {
       const dateKey = amanahDateKey();
       const batchId = await currentAmanahBatchId();
-      const firstNumber = await reserveAmanahNumbers(
-        deductionsToStamp.length,
-        batchId,
-      );
-      deductionsToStamp.forEach((t, i) => {
-        t.amanahNumber = firstNumber + i;
-        t.amanahDate = dateKey;
-        t.amanahBatch = batchId;
-      });
+      // A chosen amanah number (Ashraf, 2026-12-30): the deduction
+      // takes that exact place in the sequence and every amanah at
+      // or after it shifts one step later (ترحيل) — no duplicates,
+      // no gaps created. Without a chosen number it takes the next
+      // in sequence as before.
+      const desiredNumber = Number(body.amanahNumber);
+      if (
+        deductionsToStamp.length === 1 &&
+        Number.isInteger(desiredNumber) &&
+        desiredNumber > 0
+      ) {
+        await shiftAmanahNumbersFrom(batchId, desiredNumber);
+        deductionsToStamp[0].amanahNumber = desiredNumber;
+        deductionsToStamp[0].amanahDate = dateKey;
+        deductionsToStamp[0].amanahBatch = batchId;
+      } else {
+        const firstNumber = await reserveAmanahNumbers(
+          deductionsToStamp.length,
+          batchId,
+        );
+        deductionsToStamp.forEach((t, i) => {
+          t.amanahNumber = firstNumber + i;
+          t.amanahDate = dateKey;
+          t.amanahBatch = batchId;
+        });
+      }
     }
 
     // Update only the transactions field for this specific account

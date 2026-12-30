@@ -34,8 +34,8 @@ export default function DashboardHeader({
     setMounted(true);
   }, []);
 
-  // Today's exchange rate beside the page title (Ashraf,
-  // 2026-12-30). One rate for the whole app — the same Settings
+  // Today's exchange rate beside the تحديث من السيرفر button
+  // (Ashraf, 2026-12-30). One rate for the whole app — the same Settings
   // value the storage calculator and the CBE cron use — read from
   // /api/settings, never a second copy. If the fetch fails the
   // badge simply does not appear; the page is unaffected.
@@ -177,30 +177,9 @@ export default function DashboardHeader({
   return (
     <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 animate-in">
       <div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-xl sm:text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-blue-400 to-indigo-400">
-            أمانات | تحليل حسابات العملاء
-          </h1>
-          {exchangeRate && (
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-900/30 text-sm font-bold whitespace-nowrap"
-              title={
-                exchangeRate.updatedAt
-                  ? `آخر تحديث: ${new Date(exchangeRate.updatedAt).toLocaleString("ar-EG")}`
-                  : undefined
-              }
-            >
-              <span className="text-slate-400">سعر الصرف اليوم:</span>
-              <span className="font-mono text-amber-400">
-                {exchangeRate.rate.toLocaleString("en-US", {
-                  minimumFractionDigits: 4,
-                  maximumFractionDigits: 4,
-                })}
-              </span>
-              <span className="text-slate-500 text-xs">ج.م/$</span>
-            </span>
-          )}
-        </div>
+        <h1 className="text-xl sm:text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-blue-400 to-indigo-400">
+          أمانات | تحليل حسابات العملاء
+        </h1>
         {dateRange && (
           <p className="text-slate-300 font-medium mt-1">
             {dateRange}
@@ -244,7 +223,7 @@ export default function DashboardHeader({
       </div>
 
       {(allAccounts.length > 0 || search) && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:justify-end">
           <button
             onClick={() => fetchDataFromMongoDB()}
             disabled={loading}
@@ -263,6 +242,29 @@ export default function DashboardHeader({
             تحديث من السيرفر
           </button>
 
+          {exchangeRate && (
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-900/30 text-sm font-bold whitespace-nowrap"
+              title={
+                exchangeRate.updatedAt
+                  ? `آخر تحديث: ${new Date(exchangeRate.updatedAt).toLocaleString("ar-EG")}`
+                  : undefined
+              }
+            >
+              <span className="text-slate-400">سعر الصرف اليوم:</span>
+              <span className="font-mono text-amber-400">
+                {exchangeRate.rate.toLocaleString("en-US", {
+                  minimumFractionDigits: 4,
+                  maximumFractionDigits: 4,
+                })}
+              </span>
+              <span className="text-slate-500 text-xs">ج.م/$</span>
+            </span>
+          )}
+
+          {/* Hidden at Ashraf's request (2026-12-30) to declutter the
+              header: merge with 30/06 balances. Kept commented out,
+              not deleted, so it can come back exactly as it was.
           <label
             className={cn(
               "px-3 py-2.5 text-xs font-bold rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 border cursor-pointer whitespace-nowrap",
@@ -282,6 +284,7 @@ export default function DashboardHeader({
               disabled={loading}
             />
           </label>
+          */}
 
           <label
             className={cn(
@@ -303,6 +306,9 @@ export default function DashboardHeader({
             />
           </label>
 
+          {/* Hidden at Ashraf's request (2026-12-30) to declutter the
+              header: delete transactions by date. Kept commented
+              out, not deleted, so it can come back exactly as it was.
           <button
             onClick={() => setIsDeleteDateModalOpen(true)}
             disabled={loading || clearing || isDeletingDate}
@@ -317,6 +323,7 @@ export default function DashboardHeader({
             <CalendarX size={14} />
             حذف معاملات تاريخ
           </button>
+          */}
         </div>
       )}
       {/* ──────────────────────────────────────────────────────────────────────────── */}

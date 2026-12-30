@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { Search, ShieldOff } from "lucide-react";
+import Link from "next/link";
+import { Search, ShieldOff, FileText } from "lucide-react";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SearchBar from "@/components/dashboard/SearchBar";
 import AccountsTable from "@/components/dashboard/AccountsTable";
@@ -45,6 +46,10 @@ export default function AccountsDashboard() {
   // Owner-only exclusion controls (the API enforces this too)
   const { data: currentUser } = useUser();
   const isOwner = currentUser?.role === "owner";
+  // Whoever can open this page can open the amanat statement.
+  const canOpenStatement = ["owner", "admin", "employee", "accounts_manager"].includes(
+    currentUser?.role,
+  );
   // The opening-balance editor is ashraf's alone (the API enforces it too)
   const isAshraf = isOwner && currentUser?.username === "ashraf";
   const [openingBalanceAccount, setOpeningBalanceAccount] = useState(null);
@@ -179,10 +184,24 @@ export default function AccountsDashboard() {
           search={search}
         />
 
-        {/* Owner-only: quiet entry point to the exclusion management modal.
-            Kept deliberately small so daily add/deduct work stays the focus. */}
-        {isOwner && (
-          <div className="flex justify-end -my-3">
+        {/* Entry points kept visible on the accounts page itself:
+            the top nav overflows horizontally on narrower screens,
+            so كشف الأمانات also gets its own button here. The
+            exclusion button stays owner-only and deliberately small
+            so daily add/deduct work stays the focus. */}
+        {(canOpenStatement || isOwner) && (
+          <div className="flex flex-wrap justify-end gap-2 -my-3">
+            {canOpenStatement && (
+              <Link
+                href="/admin/amanah-statement"
+                className="inline-flex items-center gap-2 min-h-11 px-4 py-2.5 text-sm font-bold text-amber-400 bg-slate-900 border border-amber-900/30 rounded-xl hover:text-amber-300 hover:border-amber-700/50 active:bg-slate-800 transition-colors"
+                title="فتح كشف الأمانات للعرض والتعديل والطباعة"
+              >
+                <FileText size={16} />
+                كشف الأمانات
+              </Link>
+            )}
+            {isOwner && (
             <button
               onClick={() => setIsExcludedOpen(true)}
               className="inline-flex items-center gap-2 min-h-11 px-4 py-2.5 text-sm font-medium text-slate-400 bg-slate-900 border border-slate-800 rounded-xl hover:text-slate-200 hover:border-slate-600 active:bg-slate-800 transition-colors"
@@ -196,6 +215,7 @@ export default function AccountsDashboard() {
                 </span>
               )}
             </button>
+            )}
           </div>
         )}
 

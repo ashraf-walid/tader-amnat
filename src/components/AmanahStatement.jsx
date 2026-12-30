@@ -220,7 +220,7 @@ export default function AmanahStatement() {
     }
   };
 
-  const renumber = async (row, conflictAction) => {
+  const renumber = async (row) => {
     const toNumber = Number(newNumber);
     if (!Number.isInteger(toNumber) || toNumber <= 0) {
       setError('اكتب رقم أمانة صحيح');
@@ -236,21 +236,9 @@ export default function AmanahStatement() {
           accountCode: row.accountCode,
           fromNumber: row.amanahNumber,
           toNumber,
-          conflictAction,
         }),
       });
       const result = await res.json().catch(() => ({}));
-      if (res.status === 409 && result.conflict) {
-        const swap = window.confirm(
-          `${result.error}.\n\nموافق = تبديل الرقمين بين الأمانتين.\nإلغاء = اختيار آخر.`,
-        );
-        if (swap) return renumber(row, 'swap');
-        const remove = window.confirm(
-          `حذف رقم الأمانة ${toNumber} من حساب «${result.conflictAccountName}» وتبقى من غير رقم؟`,
-        );
-        if (remove) return renumber(row, 'remove');
-        return;
-      }
       if (!res.ok || !result.success) {
         throw new Error(result.error || 'فشل تعديل الرقم');
       }
@@ -399,10 +387,11 @@ export default function AmanahStatement() {
                           setEditingNumber(row.amanahNumber);
                           setNewNumber(String(row.amanahNumber));
                         }}
-                        title={isCurrent ? 'اضغط لتعديل رقم الأمانة' : undefined}
-                        className={isCurrent ? 'hover:underline cursor-pointer' : 'cursor-default'}
+                        title={isCurrent ? 'تعديل رقم الأمانة — الأمانات بين الرقمين تترحل تلقائيًا' : undefined}
+                        className={isCurrent ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-900/20 hover:bg-amber-900/40 cursor-pointer' : 'cursor-default'}
                       >
                         {row.amanahNumber}
+                        {isCurrent && <span className="text-[10px]">✎ تعديل</span>}
                       </button>
                     )}
                   </td>
@@ -425,7 +414,7 @@ export default function AmanahStatement() {
       )}
       {isCurrent && statement?.rows?.length > 0 && (
         <p className="text-slate-500 text-xs">
-          لتعديل رقم أمانة اضغط على الرقم نفسه. الكشف بيتحفظ تلقائيًا قبل رفع ملف اليوم
+          لتعديل رقم أمانة اضغط «تعديل» جنب الرقم، والأمانات اللي بين الرقم القديم والجديد تترحل تلقائيًا عشان التسلسل يفضل كامل من غير تكرار. الكشف بيتحفظ تلقائيًا قبل رفع ملف اليوم
           الجديد، وتقدر ترجع تطبع كشوف الأيام اللي فاتت من القائمة اللي فوق.
         </p>
       )}

@@ -249,6 +249,16 @@ const AccountRow = memo(function AccountRow({
           }
           className="w-24 px-2 py-1 text-center text-sm font-mono text-red-400 bg-red-900/10 border border-red-900/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/20 no-spinner"
         />
+        <input
+          type="number"
+          placeholder="رقم أمانة؟"
+          title="رقم أمانة مخصص (اختياري) — اتركه فارغًا ليأخذ الرقم التالي في التسلسل. لو كتبت رقمًا مستخدمًا، الأمانات من عنده تترحل رقمًا لقدام"
+          value={pending.amanahNumber || ""}
+          onChange={(e) =>
+            updateManualValue(accountKey, "amanahNumber", e.target.value)
+          }
+          className="w-24 mt-1 px-2 py-1 text-center text-xs font-mono text-amber-400 bg-amber-900/10 border border-amber-900/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 no-spinner"
+        />
       </td>
       <td className="w-28 text-center">
         {hasChanges && (
