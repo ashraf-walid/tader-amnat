@@ -47,7 +47,13 @@ export async function GET(request) {
       current: {
         batchId: await currentAmanahBatchId(),
         statementDate: await currentStatementDate(accounts),
-        rows: buildStatementRows(accounts, companyLinks),
+        rows: buildStatementRows(
+          accounts,
+          companyLinks,
+          await currentAmanahBatchId(),
+          (await Settings.findOne({ key: "amanahBatch" }).lean())?.value
+            ?.startedAt,
+        ),
       },
       archives,
       companyLinksCount: Object.keys(companyLinks).length,

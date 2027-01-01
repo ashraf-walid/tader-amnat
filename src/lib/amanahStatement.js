@@ -97,7 +97,7 @@ export function accountNamesMatch(a, b) {
   return Boolean(na && nb && (na === nb || na.startsWith(nb) || nb.startsWith(na)));
 }
 
-export function buildStatementRows(accounts, companyLinks) {
+export function buildStatementRows(accounts, companyLinks, batchId, batchStartedAt) {
   const rows = [];
   for (const account of accounts || []) {
     const transactions = account.transactions || [];
@@ -106,7 +106,16 @@ export function buildStatementRows(accounts, companyLinks) {
     // first deduction with first deposit on one row, second
     // deduction with the next deposit, and so on.
     const deposits = transactions
-      .filter((t) => t.type === "addition")
+      .filter(
+        (t) =>
+          t.type === "addition" &&
+          // Only this batch's deposits pair with its amanat;
+          // additions carry no batch stamp, so the batch start
+          // time is the boundary (the initial batch has none).
+          (!batchStartedAt ||
+            (new Date(t.date).getTime() || 0) >=
+              new Date(batchStartedAt).getTime()),
+      )
       .sort(
         (a, b) =>
           (new Date(a.date).getTime() || 0) - (new Date(b.date).getTime() || 0),
@@ -115,6 +124,12 @@ export function buildStatementRows(accounts, companyLinks) {
       .filter(
         (t) =>
           t.type === "deduction" &&
+          // Only the current file's batch belongs on its
+          // statement: accounts absent from the new file keep
+          // their old transactions, and their amanat must not
+          // mix into the new day's statement (found in the
+          // 2027-01-01 database export: 13 leftover amanat).
+          (!batchId || t.amanahBatch === batchId) &&
           typeof t.amanahNumber === "number" &&
           t.amanahNumber > 0,
       )
@@ -159,10 +174,15 @@ export async function currentStatementDate(accounts) {
 export async function archiveCurrentStatement() {
   const accounts = await AccountData.find({}).lean();
   const companyLinks = await getCompanyLinks();
-  const rows = buildStatementRows(accounts, companyLinks);
-  if (rows.length === 0) return null;
   const batchId = await currentAmanahBatchId();
   const batchDoc = await Settings.findOne({ key: "amanahBatch" }).lean();
+  const rows = buildStatementRows(
+    accounts,
+    companyLinks,
+    batchId,
+    batchDoc?.value?.startedAt,
+  );
+  if (rows.length === 0) return null;
   const statement = await AmanahStatement.findOneAndUpdate(
     { batchId },
     {
