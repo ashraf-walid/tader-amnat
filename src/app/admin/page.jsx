@@ -433,6 +433,8 @@ export default function AdminPage() {
   const [toast, setToast] = useState({ text: "", type: "" });
   const [newAttempts, setNewAttempts] = useState("");
   const [dataClearing, setDataClearing] = useState(false);
+  const [deleteTxDate, setDeleteTxDate] = useState("");
+  const [deletingTxDate, setDeletingTxDate] = useState(false);
   const [ledgerClearing, setLedgerClearing] = useState(false);
   const [ledgerClientCode, setLedgerClientCode] = useState("");
   const [ledgerClearConfirm, setLedgerClearConfirm] = useState("");
@@ -464,6 +466,30 @@ export default function AdminPage() {
   const [empSaving, setEmpSaving] = useState(false);
 
   const notify = (text, type = "success") => setToast({ text, type });
+
+  // Delete one day's transactions (ashraf only, 2027-01-01): the
+  // button hidden from the accounts header lives here in the admin
+  // panel, to clean a previous day's transactions out of the log.
+  const deleteTransactionsByDate = async () => {
+    if (!deleteTxDate) return notify("اختر التاريخ أولاً", "error");
+    if (!window.confirm(`حذف جميع المعاملات (الإضافات والخصومات) بتاريخ ${deleteTxDate} نهائيًا؟`)) return;
+    setDeletingTxDate(true);
+    try {
+      const res = await fetch("/api/data/delete-transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetDate: deleteTxDate }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.success) {
+        notify(d.totalDeletedTransactions
+          ? `تم حذف ${d.totalDeletedTransactions} معاملة من ${d.affectedAccountsCount} حساب`
+          : "لا توجد معاملات في هذا التاريخ");
+      } else {
+        notify(d.error || "فشل حذف المعاملات", "error");
+      }
+    } catch { notify("فشل الاتصال بالخادم", "error"); } finally { setDeletingTxDate(false); }
+  };
 
   // Owner impersonation: switch this session to the selected user's —
   // the server parks the owner session and issues a real one for him.
@@ -1568,6 +1594,26 @@ export default function AdminPage() {
                     <p className="text-xs text-slate-400 mt-0.5">عمليات لا رجعة فيها لإدارة ومسح قاعدة البيانات المالية.</p>
                   </div>
                 </div>
+                {userRole === "owner" && myUsername === "ashraf" && (
+                <div className="p-4 bg-red-400/5 border border-red-400/15 rounded-xl flex items-center justify-between gap-4 flex-wrap">
+                  <div className="flex-1 min-w-[200px]">
+                    <p className="text-[13px] font-semibold text-red-400 mb-1">حذف معاملات تاريخ معين</p>
+                    <p className="text-[11px] text-slate-400 m-0">حذف جميع الإضافات والخصومات المسجلة في التاريخ المختار من سجل المعاملات نهائيًا.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      value={deleteTxDate}
+                      onChange={(e) => setDeleteTxDate(e.target.value)}
+                      className="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-sm"
+                    />
+                    <Btn variant="danger" onClick={deleteTransactionsByDate} disabled={deletingTxDate || !deleteTxDate}>
+                      {deletingTxDate ? <Spinner /> : <Icon.Trash />}
+                      {deletingTxDate ? "جاري الحذف..." : "حذف معاملات التاريخ"}
+                    </Btn>
+                  </div>
+                </div>
+                )}
                 <div className="p-4 bg-red-400/5 border border-red-400/15 rounded-xl flex items-center justify-between gap-4 flex-wrap">
                   <div className="flex-1 min-w-[200px]">
                     <p className="text-[13px] font-semibold text-red-400 mb-1">مسح كافة البيانات المالية</p>

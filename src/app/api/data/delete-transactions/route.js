@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
-import { requireOwnerOrAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
+import { requireAshraf, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { invalidateCache } from "@/lib/cache";
 import { logActivity } from "@/lib/activityLog";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request) {
   try {
-    const actor = requireOwnerOrAdmin(request);
+    const actor = requireAshraf(request);
     assertActionAllowedDuringImpersonation(actor);
 
     const body = await request.json();
