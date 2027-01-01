@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import AccountData from "@/models/AccountData";
+import Settings from "@/models/Settings";
 import { requireAdmin, assertActionAllowedDuringImpersonation } from "@/lib/auth";
 import { diffTransactions, logActivity, logBalanceChange } from "@/lib/activityLog";
 import { invalidateCache } from "@/lib/cache";
@@ -71,6 +72,30 @@ export async function PATCH(request, { params }) {
         { status: 404 },
       );
     }
+    // A stale browser copy must not resurrect a previous day's
+    // transactions (found 2027-01-01: saving from a local copy
+    // that had not refreshed after the daily upload brought back
+    // 30/12 transactions on 31/12). The normal workflow — تحديث
+    // من السيرفر after upload — already prevents this; this guard
+    // closes it on the server regardless: transactions stamped
+    // with another batch, or dated before the current file's
+    // batch started, are dropped from the save.
+    const currentBatchId = await currentAmanahBatchId();
+    const batchDoc = await Settings.findOne({ key: "amanahBatch" }).lean();
+    const batchStartedAt = batchDoc?.value?.startedAt
+      ? new Date(batchDoc.value.startedAt).getTime()
+      : null;
+    const currentTransactions = transactions.filter((t) => {
+      if (t.amanahBatch && t.amanahBatch !== currentBatchId) return false;
+      if (
+        batchStartedAt &&
+        (new Date(t.date).getTime() || 0) < batchStartedAt
+      ) {
+        return false;
+      }
+      return true;
+    });
+
     const oldBal = calculateNetBalance(existingAccount);
     const {
       transactions: stampedTransactions,
@@ -79,7 +104,7 @@ export async function PATCH(request, { params }) {
       removed,
     } = diffTransactions(
       existingAccount.transactions,
-      transactions,
+      currentTransactions,
       actor.username,
     );
 
